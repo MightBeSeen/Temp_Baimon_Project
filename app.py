@@ -9,12 +9,20 @@ Run it:   python app.py
 Then open http://localhost:5000 in your browser.
 """
 
+import os
 import sqlite3
+from contextlib import closing
 from datetime import datetime, date, timedelta
 from pathlib import Path
 
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
+
+from ai_assessment import (
+    AssessmentUnavailable,
+    request_temperature_assessment,
+    validate_assessment,
+)
 
 BASE_DIR = Path(__file__).parent
 DB_PATH = BASE_DIR / "body_temperature.db"
@@ -46,7 +54,7 @@ def init_db():
         with sqlite3.connect(LEGACY_DB_PATH) as legacy_conn, sqlite3.connect(DB_PATH) as new_conn:
             legacy_conn.backup(new_conn)
 
-    with get_db() as conn:
+    with closing(get_db()) as conn, conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS readings (
@@ -61,10 +69,24 @@ def init_db():
         if "bpm" in columns and "celsius" not in columns:
             conn.execute("ALTER TABLE readings RENAME COLUMN bpm TO celsius")
 
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS ai_assessment (
+                singleton_id      INTEGER PRIMARY KEY CHECK (singleton_id = 1),
+                status            TEXT NOT NULL,
+                why               TEXT NOT NULL,
+                action             TEXT NOT NULL,
+                created_at         TEXT NOT NULL,
+                newest_reading_id  INTEGER NOT NULL,
+                data_through       TEXT NOT NULL
+            )
+            """
+        )
+
     # A previous attempted start may have created an empty new database before
     # this migration existed. Populate that empty database from the legacy data.
     if LEGACY_DB_PATH.exists():
-        with get_db() as conn:
+        with closing(get_db()) as conn, conn:
             has_readings = conn.execute("SELECT EXISTS(SELECT 1 FROM readings)").fetchone()[0]
         if not has_readings:
             with sqlite3.connect(LEGACY_DB_PATH) as legacy_conn:
@@ -74,7 +96,7 @@ def init_db():
                     f"SELECT {value_column}, recorded_at FROM readings ORDER BY id"
                 ).fetchall()
             if legacy_readings:
-                with get_db() as conn:
+                with closing(get_db()) as conn, conn:
                     conn.executemany(
                         "INSERT INTO readings (celsius, recorded_at) VALUES (?, ?)",
                         legacy_readings,
@@ -103,7 +125,7 @@ def add_reading():
 
     recorded_at = payload.get("recorded_at") or datetime.now().isoformat(timespec="seconds")
 
-    with get_db() as conn:
+    with closing(get_db()) as conn, conn:
         conn.execute(
             "INSERT INTO readings (celsius, recorded_at) VALUES (?, ?)",
             (celsius, recorded_at),
@@ -115,12 +137,157 @@ def add_reading():
 # ---------------------------------------------------------------------------
 # API: the dashboard reads its numbers from here
 # ---------------------------------------------------------------------------
+def build_assessment_summary(conn, today):
+    """Return today's average and available daily averages from the last week."""
+    today_iso = today.isoformat()
+    first_day = (today - timedelta(days=6)).isoformat()
+    rows = conn.execute(
+        """
+        SELECT date(recorded_at) AS reading_date, AVG(celsius) AS average
+        FROM readings
+        WHERE date(recorded_at) BETWEEN ? AND ?
+        GROUP BY date(recorded_at)
+        ORDER BY date(recorded_at)
+        """,
+        (first_day, today_iso),
+    ).fetchall()
+    if not rows or rows[-1]["reading_date"] != today_iso:
+        return None
+
+    daily_averages = []
+    for row in rows:
+        reading_date = date.fromisoformat(row["reading_date"])
+        label = "Today" if reading_date == today else reading_date.strftime("%A")
+        daily_averages.append(
+            {
+                "date": row["reading_date"],
+                "day": label,
+                "celsius": round(row["average"], 1),
+            }
+        )
+    return {
+        "today_avg": daily_averages[-1]["celsius"],
+        "daily_averages": daily_averages,
+    }
+
+
+def save_assessment(
+    conn, assessment, created_at, newest_reading_id, data_through
+):
+    """Replace the single saved assessment without modifying any readings."""
+    conn.execute(
+        """
+        INSERT INTO ai_assessment (
+            singleton_id, status, why, action, created_at,
+            newest_reading_id, data_through
+        ) VALUES (1, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(singleton_id) DO UPDATE SET
+            status = excluded.status,
+            why = excluded.why,
+            action = excluded.action,
+            created_at = excluded.created_at,
+            newest_reading_id = excluded.newest_reading_id,
+            data_through = excluded.data_through
+        WHERE excluded.newest_reading_id >= ai_assessment.newest_reading_id
+        """,
+        (
+            assessment["status"],
+            assessment["why"],
+            assessment["action"],
+            created_at,
+            newest_reading_id,
+            data_through,
+        ),
+    )
+
+
+def load_saved_assessment(conn):
+    """Return the public saved assessment with freshness derived from reading IDs."""
+    saved = conn.execute(
+        """
+        SELECT status, why, action, created_at, newest_reading_id, data_through
+        FROM ai_assessment
+        WHERE singleton_id = 1
+        """
+    ).fetchone()
+    if saved is None:
+        return None
+
+    newest = conn.execute("SELECT id FROM readings ORDER BY id DESC LIMIT 1").fetchone()
+    current_newest_id = newest["id"] if newest else None
+    return {
+        "status": saved["status"],
+        "why": saved["why"],
+        "action": saved["action"],
+        "created_at": saved["created_at"],
+        "data_through": saved["data_through"],
+        "outdated": saved["newest_reading_id"] != current_newest_id,
+    }
+
+
+@app.route("/api/assessment", methods=["POST"])
+def create_assessment():
+    """Build an assessment exclusively from readings stored by the server."""
+    with closing(get_db()) as conn:
+        conn.execute("BEGIN")
+        try:
+            summary = build_assessment_summary(conn, date.today())
+            newest = conn.execute(
+                "SELECT id, recorded_at FROM readings ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+        finally:
+            conn.rollback()
+    if summary is None:
+        return jsonify(
+            {
+                "status": "INSUFFICIENT DATA",
+                "why": "No body temperature readings are available for today.",
+                "action": "Collect a reading before requesting an AI assessment.",
+            }
+        )
+
+    try:
+        api_key = os.environ.get("OPENROUTER_API_KEY")
+        model = os.environ.get("OPENROUTER_MODEL")
+        if not api_key or not api_key.strip():
+            raise AssessmentUnavailable("OPENROUTER_API_KEY is required")
+        if not model or not model.strip():
+            raise AssessmentUnavailable("OPENROUTER_MODEL is required")
+        assessment = validate_assessment(
+            request_temperature_assessment(summary, api_key, model)
+        )
+    except AssessmentUnavailable:
+        app.logger.exception("Temperature assessment generation failed")
+        return (
+            jsonify(
+                {
+                    "status": "AI UNAVAILABLE",
+                    "why": "The AI assessment could not be generated.",
+                    "action": "Check the server configuration or try again.",
+                }
+            ),
+            503,
+        )
+
+    created_at = datetime.now().isoformat(timespec="seconds")
+    with closing(get_db()) as conn, conn:
+        save_assessment(
+            conn,
+            assessment,
+            created_at,
+            newest["id"],
+            newest["recorded_at"],
+        )
+        persisted = load_saved_assessment(conn)
+    return jsonify(persisted)
+
+
 @app.route("/api/data")
 def get_data():
     """Returns everything the dashboard needs, computed from the database."""
     today = date.today()
 
-    with get_db() as conn:
+    with closing(get_db()) as conn:
         # Average temperature today
         today_avg = conn.execute(
             "SELECT AVG(celsius) FROM readings WHERE date(recorded_at) = ?",
@@ -150,6 +317,8 @@ def get_data():
             label = "Today" if i == 0 else day.strftime("%a")
             weekly.append({"day": label, "celsius": round(avg, 1) if avg is not None else None})
 
+        assessment = load_saved_assessment(conn)
+
     return jsonify(
         {
             "today_avg": round(today_avg, 1) if today_avg is not None else None,
@@ -159,6 +328,7 @@ def get_data():
                 "recorded_at": latest["recorded_at"] if latest else None,
             },
             "weekly": weekly,
+            "assessment": assessment,
         }
     )
 
