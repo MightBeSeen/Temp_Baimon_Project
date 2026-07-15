@@ -45,6 +45,31 @@
     .value { position:absolute; top:-25px; left:50%; transform:translateX(-50%); font-size:12px; font-weight:650; opacity:0; transition:opacity .2s; }
     .bar-group:hover .value, .today .value { opacity:1; }
     .day { position:absolute; bottom:-25px; color:var(--muted); font-size:12px; }
+    .assessment-card { margin-top:18px; padding:26px 28px; }
+    .assessment-head { display:flex; justify-content:space-between; align-items:start; gap:32px; }
+    .assessment-copy { max-width:820px; }
+    .assessment-status { display:inline-block; margin-top:22px; padding:7px 10px; border:1px solid var(--line); border-radius:999px; background:var(--soft); font-size:12px; font-weight:750; letter-spacing:.045em; }
+    .assessment-status.unusual { color:#7c2d12; background:#fff7ed; border-color:#fed7aa; }
+    .assessment-status.unavailable { color:#991b1b; background:#fef2f2; border-color:#fecaca; }
+    .assessment-status.insufficient { color:#525252; background:#fafafa; }
+    .assessment-status.outdated { color:#713f12; background:#fefce8; border-color:#fde68a; }
+    .assessment-status.loading { color:#3f3f46; background:#f4f4f5; }
+    .assessment-result { min-height:92px; }
+    .assessment-result h3 { margin:15px 0 6px; font-size:16px; }
+    .assessment-result p { margin:5px 0; color:#404040; font-size:14px; line-height:1.55; }
+    .assessment-meta { display:flex; gap:24px; margin-top:15px; color:var(--muted); font-size:12px; }
+    .disclaimer { margin:22px 0 0; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; line-height:1.55; }
+    button { border:0; border-radius:10px; padding:11px 16px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+    button:focus-visible { outline:3px solid #a3a3a3; outline-offset:3px; }
+    button:disabled { cursor:wait; opacity:.6; }
+    .request-button, .confirm-button { color:white; background:var(--accent); white-space:nowrap; }
+    .cancel-button { color:var(--ink); background:var(--soft); }
+    .modal-backdrop { position:fixed; inset:0; z-index:10; display:grid; place-items:center; padding:24px; background:rgba(23,23,23,.48); }
+    .modal-backdrop[hidden] { display:none; }
+    .modal { width:min(520px, 100%); padding:27px; background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:0 24px 70px rgba(0,0,0,.2); }
+    .modal h2 { margin:0 0 12px; }
+    .modal p { margin:0; color:#525252; font-size:14px; line-height:1.6; }
+    .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
     footer { color:#a3a3a3; font-size:12px; margin-top:25px; }
   </style>
 </head>
@@ -88,10 +113,44 @@
       </div>
     </section>
 
+    <section class="card assessment-card" id="ai-assessment" aria-labelledby="assessment-title">
+      <div class="assessment-head">
+        <div class="assessment-copy">
+          <div class="eyebrow">Optional AI review</div>
+          <h2 id="assessment-title">AI Temperature Assessment</h2>
+          <div id="assessment-state" class="assessment-status neutral" role="status" aria-live="polite" tabindex="-1">NO SAVED ASSESSMENT</div>
+          <div id="assessment-result" class="assessment-result">
+            <h3>No saved result</h3>
+            <p>Request an assessment when you are ready to review the available averages.</p>
+          </div>
+          <div class="assessment-meta" id="assessment-meta" hidden></div>
+        </div>
+        <button class="request-button" id="request-assessment" type="button">Request assessment</button>
+      </div>
+      <p class="disclaimer">Prototype only — uses skin-sensor data and is not a medical diagnosis. If you feel unwell or have severe symptoms, use a clinical thermometer and seek appropriate medical care.</p>
+    </section>
+
     <footer id="footer-note">Connecting to database…</footer>
   </main>
+
+  <div class="modal-backdrop" id="assessment-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="assessment-dialog-title" aria-describedby="assessment-dialog-description">
+      <h2 id="assessment-dialog-title">Send temperature averages to AI?</h2>
+      <p id="assessment-dialog-description">Today's average and the available seven-day daily averages will be sent to OpenRouter. No individual readings are sent. This may incur a small API cost.</p>
+      <div class="modal-actions">
+        <button class="cancel-button" id="cancel-assessment" type="button">Cancel</button>
+        <button class="confirm-button" id="confirm-assessment" type="button">Send to AI</button>
+      </div>
+    </div>
+  </div>
   <script>
     const min = 35, max = 39.5;
+    const requestButton = document.getElementById('request-assessment');
+    const modal = document.getElementById('assessment-modal');
+    const cancelButton = document.getElementById('cancel-assessment');
+    const confirmButton = document.getElementById('confirm-assessment');
+    let isSubmittingAssessment = false;
+    let modalReturnFocus = null;
 
     function renderChart(weekly) {
       document.getElementById('weekly-chart').innerHTML = weekly.map((item, index) => {
@@ -113,6 +172,102 @@
       }).format(d);
     }
 
+    function formatAssessmentTime(iso) {
+      if (!iso) return 'Not available';
+      return new Intl.DateTimeFormat('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'
+      }).format(new Date(iso));
+    }
+
+    function renderAssessment(assessment) {
+      const state = document.getElementById('assessment-state');
+      const result = document.getElementById('assessment-result');
+      const meta = document.getElementById('assessment-meta');
+      state.className = 'assessment-status neutral';
+
+      if (!assessment) {
+        state.textContent = 'NO SAVED ASSESSMENT';
+        result.innerHTML = '<h3>No saved result</h3><p>Request an assessment when you are ready to review the available averages.</p>';
+        meta.hidden = true;
+        meta.replaceChildren();
+        return;
+      }
+
+      const status = assessment.status || 'AI UNAVAILABLE';
+      const isOutdated = assessment.outdated === true;
+      if (isOutdated) {
+        state.textContent = 'OUTDATED — new data is available';
+        state.classList.add('outdated');
+      } else {
+        state.textContent = status;
+        if (status === 'UNUSUAL TEMPERATURE PATTERN DETECTED') state.classList.add('unusual');
+        if (status === 'AI UNAVAILABLE') state.classList.add('unavailable');
+        if (status === 'INSUFFICIENT DATA') state.classList.add('insufficient');
+      }
+
+      result.replaceChildren();
+      const heading = document.createElement('h3');
+      heading.textContent = isOutdated ? status + ' (previous result)' : status;
+      const why = document.createElement('p');
+      why.textContent = assessment.why || 'No reason was provided.';
+      const action = document.createElement('p');
+      action.textContent = assessment.action || 'Try the request again.';
+      result.append(heading, why, action);
+
+      if (assessment.created_at || assessment.data_through) {
+        meta.hidden = false;
+        meta.replaceChildren();
+        const created = document.createElement('span');
+        created.textContent = 'Assessed ' + formatAssessmentTime(assessment.created_at);
+        const through = document.createElement('span');
+        through.textContent = 'Data through ' + formatAssessmentTime(assessment.data_through);
+        meta.append(created, through);
+      } else {
+        meta.hidden = true;
+        meta.replaceChildren();
+      }
+    }
+
+    function openAssessmentModal() {
+      if (isSubmittingAssessment) return;
+      modalReturnFocus = document.activeElement;
+      modal.hidden = false;
+      cancelButton.focus();
+    }
+
+    function closeAssessmentModal(restoreFocus = true) {
+      if (modal.hidden) return;
+      modal.hidden = true;
+      if (restoreFocus && modalReturnFocus && typeof modalReturnFocus.focus === 'function') modalReturnFocus.focus();
+    }
+
+    async function submitConfirmedAssessment() {
+      if (isSubmittingAssessment) return;
+      isSubmittingAssessment = true;
+      closeAssessmentModal(false);
+      requestButton.disabled = true;
+      requestButton.textContent = 'Analyzing…';
+      const state = document.getElementById('assessment-state');
+      state.textContent = 'Analyzing…';
+      state.className = 'assessment-status loading';
+      state.focus();
+      try {
+        const response = await fetch('/api/assessment', { method: 'POST' });
+        const assessment = await response.json();
+        renderAssessment(assessment);
+      } catch (err) {
+        renderAssessment({
+          status: 'AI UNAVAILABLE',
+          why: 'The AI assessment could not be generated.',
+          action: 'Check the server connection or try again.'
+        });
+      } finally {
+        isSubmittingAssessment = false;
+        requestButton.disabled = false;
+        requestButton.textContent = 'Request assessment';
+      }
+    }
+
     async function loadData() {
       try {
         const res = await fetch('/api/data');
@@ -130,6 +285,7 @@
           (celsius >= 36.1 && celsius <= 37.2) ? 'Typical range' : 'Outside typical range';
 
         renderChart(d.weekly);
+        if (!isSubmittingAssessment) renderAssessment(d.assessment);
         document.getElementById('footer-note').textContent =
           d.latest.celsius === null
             ? 'No data yet — waiting for the first reading from your device.'
@@ -141,6 +297,28 @@
     }
 
     document.getElementById('current-date').textContent = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date());
+
+    requestButton.addEventListener('click', openAssessmentModal);
+    cancelButton.addEventListener('click', closeAssessmentModal);
+    confirmButton.addEventListener('click', submitConfirmedAssessment);
+    modal.addEventListener('click', event => {
+      if (event.target === modal) closeAssessmentModal();
+    });
+    document.addEventListener('keydown', event => {
+      if (modal.hidden) return;
+      if (event.key === 'Escape') closeAssessmentModal();
+      if (event.key === 'Tab') {
+        const first = cancelButton;
+        const last = confirmButton;
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
 
     loadData();
     setInterval(loadData, 5000);  // refresh every 5 seconds
