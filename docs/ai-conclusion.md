@@ -1,14 +1,14 @@
-# Abdul's Temperature Insight
+# AI Overview
 
-The dashboard's optional Abdul insight uses server-controlled rules to classify daily
+The dashboard's optional AI Overview uses server-controlled rules to classify daily
 body-temperature averages as **Normal**, **Normal — Improved**, **Improving**,
 **Stable**, **Worsening**, or **Not enough data**. It is a non-clinical prototype
 observation, not a diagnosis.
 
 ## Agreed behavior
 
-- Analysis starts only after the user selects **Analyze trend**, reviews a compact
-  preview, and selects **Confirm analysis**.
+- Analysis starts only after the user selects **Analyze readings**, reviews a compact
+  preview, and selects **Analyze now**.
 - If a sensor reading changes the averages after the preview opens, the server refuses
   the request and asks the user to review the refreshed preview before confirming again.
 - The server sends exactly seven dated slots containing daily averages, missing-day
@@ -22,7 +22,7 @@ observation, not a diagnosis.
   It cannot select or override the status.
 - The latest successful result is saved. New readings mark it outdated, while an
   unchanged dataset reuses it without another paid request.
-- The browser uses an Abdul-friendly unavailable message; the API keeps the generic
+- The browser uses a concise AI unavailable message; the API keeps the generic
   `AI unavailable — check server side` response. Sanitized details are logged by Flask
   without questions, secrets, or authorization headers.
 
@@ -51,9 +51,9 @@ below that range.
 file, validates them with a tiny real request, and starts the Flask server. `.env` is
 ignored by Git and must never be committed or shared.
 
-## Ask Abdul boundary
+## Ask AI boundary
 
-The separate Ask Abdul card uses the same configured model but does not alter the
+The separate Ask AI card uses the same configured model but does not alter the
 action-only conclusion contract. `POST /api/ask` accepts only a required plain-text `question` of
 at most 500 characters. It ignores any browser-supplied temperature fields and reads
 the current seven-day aggregates from SQLite before calculating the locked status with

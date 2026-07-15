@@ -132,14 +132,26 @@ class AskDashboardTests(unittest.TestCase):
             "if (isAsking) return",
             "askAnswer.textContent = result.answer",
             "askAnswer.hidden = false",
-            "askTitle: 'Ask Abdul'",
-            "askTitle: 'ถาม Abdul'",
+            "askTitle: 'Ask Abdul!'",
+            "askTitle: 'อับดุล ตอบได้!'",
             "data-i18n-placeholder=\"askPlaceholder\"",
             'class="section-divider"',
-            "aiConclusion: 'Abdul’s temperature insight'",
-            "analyzeTrend: 'Analyze with Abdul'",
+            "aiConclusion: 'Review your 7-day trend'",
+            "analyzeTrend: 'Analyze readings'",
+            "aiAnalysis: 'ภาพรวมจาก AI'",
+            'id="ai-model">google/gemini-2.5-flash-lite</code>',
+            'id="ask-ai-model">google/gemini-2.5-flash-lite</code>',
+            "document.getElementById('ai-model').textContent = d.ai_model || t('notConfigured')",
+            "document.getElementById('ask-ai-model').textContent = d.ai_model || t('notConfigured')",
+            'class="service-status offline"',
+            "setServiceStatus(true)",
+            "setServiceStatus(false)",
+            "currentStateLabel.textContent = `${t('currentStateLabel')}: `",
+            "actionLabel.textContent = `${t('actionLabel')}: `",
+            "result.append(currentState, action)",
         ):
             self.assertIn(expected, html)
+        self.assertNotIn("trendHeading", html)
 
 
 if __name__ == "__main__":

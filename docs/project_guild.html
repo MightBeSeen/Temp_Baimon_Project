@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Complete beginner handbook for building, running, using, maintaining, and troubleshooting the Body Temperature Monitor project.">
+  <title>Project Guild · Body Temperature Monitor</title>
+  <style>
+    :root {
+      --green: #04aa6d;
+      --green-dark: #059862;
+      --ink: #000;
+      --muted: #5f5f5f;
+      --nav: #282a35;
+      --sidebar: #e7e9eb;
+      --line: #d4d4d4;
+      --example: #e7e9eb;
+      --note: #fff4a3;
+      --info: #d9eee1;
+      --warning: #ffc0c7;
+      --blue: #d9edf7;
+      --white: #fff;
+      --header-height: 57px;
+      --topic-height: 44px;
+      --sidebar-width: 270px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 116px; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--white);
+      font: 15px/1.55 Verdana, Geneva, Tahoma, sans-serif;
+    }
+    h1, h2, h3, h4 { font-family: "Segoe UI", Arial, sans-serif; font-weight: 400; line-height: 1.2; }
+    h1 { margin: 12px 0 20px; font-size: clamp(34px, 5vw, 48px); }
+    h2 { margin: 38px 0 14px; font-size: 32px; }
+    h3 { margin: 28px 0 10px; font-size: 24px; }
+    h4 { margin: 22px 0 8px; font-size: 19px; }
+    p { margin: 12px 0; }
+    a { color: inherit; }
+    code, pre { font-family: Consolas, "Courier New", monospace; }
+    code { padding: 1px 4px; color: #c7254e; background: #f5f5f5; font-size: 0.94em; }
+    kbd {
+      padding: 2px 6px;
+      border: 1px solid #aaa;
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: white;
+      font: 0.9em Consolas, monospace;
+    }
+
+    .site-header {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 50;
+      display: flex;
+      height: var(--header-height);
+      align-items: center;
+      gap: 16px;
+      padding: 0 18px;
+      border-bottom: 1px solid #eee;
+      background: white;
+    }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: #111;
+      font: 700 19px/1 "Segoe UI", Arial, sans-serif;
+      text-decoration: none;
+    }
+    .logo-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 7px;
+      color: white;
+      background: var(--green);
+      font-size: 21px;
+    }
+    .header-tag { color: var(--muted); font-size: 13px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .header-button, .menu-button {
+      padding: 9px 14px;
+      border: 0;
+      border-radius: 22px;
+      color: white;
+      background: var(--green);
+      font: 600 14px Verdana, sans-serif;
+      cursor: pointer;
+    }
+    .header-button:hover, .menu-button:hover { background: var(--green-dark); }
+    .menu-button { display: none; border-radius: 5px; }
+
+    .topic-nav {
+      position: fixed;
+      top: var(--header-height);
+      right: 0;
+      left: 0;
+      z-index: 45;
+      display: flex;
+      height: var(--topic-height);
+      align-items: center;
+      overflow-x: auto;
+      background: var(--nav);
+      box-shadow: 0 2px 5px rgba(0,0,0,.18);
+    }
+    .topic-nav a {
+      height: 100%;
+      padding: 12px 17px;
+      color: white;
+      font-size: 13px;
+      letter-spacing: .03em;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .topic-nav a:hover, .topic-nav a.active { background: var(--green); }
+
+    .sidebar {
+      position: fixed;
+      top: calc(var(--header-height) + var(--topic-height));
+      bottom: 0;
+      left: 0;
+      z-index: 40;
+      width: var(--sidebar-width);
+      overflow-y: auto;
+      padding: 20px 0 32px;
+      background: var(--sidebar);
+    }
+    .sidebar h2 { margin: 4px 18px 10px; font-size: 21px; }
+    .sidebar h3 {
+      margin: 20px 18px 5px;
+      color: #555;
+      font: 700 11px Verdana, sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .sidebar a {
+      display: block;
+      padding: 5px 18px;
+      color: #111;
+      font-size: 13px;
+      text-decoration: none;
+    }
+    .sidebar a:hover { background: #ccc; }
+    .sidebar a.active { color: white; background: var(--green); }
+    .sidebar-close { display: none; width: 100%; padding: 10px 18px; border: 0; text-align: left; background: transparent; font: inherit; cursor: pointer; }
+    .sidebar-close:hover { background: #ccc; }
+    .overlay { display: none; position: fixed; inset: 101px 0 0; z-index: 35; background: rgba(0,0,0,.45); }
+
+    .main {
+      margin: calc(var(--header-height) + var(--topic-height)) 0 0 var(--sidebar-width);
+    }
+    .article {
+      width: min(100%, 1030px);
+      padding: 34px clamp(24px, 5vw, 58px) 80px;
+    }
+    .chapter { padding-bottom: 36px; border-bottom: 1px solid #eee; }
+    .chapter:last-child { border-bottom: 0; }
+    .chapter-nav { display: flex; justify-content: space-between; gap: 12px; margin: 20px 0 28px; }
+    .nav-button, .try-button {
+      display: inline-block;
+      padding: 9px 17px;
+      border: 0;
+      border-radius: 5px;
+      color: white;
+      background: var(--green);
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .nav-button:hover, .try-button:hover { background: var(--green-dark); }
+
+    .intro-panel, .note, .warning, .info {
+      margin: 22px -20px;
+      padding: 22px 24px;
+    }
+    .intro-panel, .info { background: var(--info); }
+    .note { background: var(--note); }
+    .warning { background: var(--warning); }
+    .blue { background: var(--blue); }
+    .intro-panel p:first-child, .note p:first-child, .warning p:first-child, .info p:first-child { margin-top: 0; }
+    .intro-panel p:last-child, .note p:last-child, .warning p:last-child, .info p:last-child { margin-bottom: 0; }
+
+    .example {
+      margin: 22px 0;
+      padding: 18px;
+      border-radius: 5px;
+      background: var(--example);
+      box-shadow: 0 2px 5px rgba(0,0,0,.16);
+    }
+    .example h3 { margin: 0 0 12px; font-size: 22px; }
+    .example-label { margin-bottom: 8px; font-weight: 700; }
+    .code {
+      margin: 0 0 14px;
+      padding: 13px 15px;
+      overflow-x: auto;
+      border-left: 4px solid var(--green);
+      background: white;
+      white-space: pre-wrap;
+      word-break: normal;
+    }
+    .code:last-child { margin-bottom: 0; }
+    .code code { padding: 0; color: #111; background: transparent; }
+    .output { border-left-color: #2196f3; }
+    .error-output { border-left-color: #f44336; }
+
+    .grid { display: grid; gap: 18px; }
+    .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card { padding: 18px; border: 1px solid var(--line); border-radius: 4px; }
+    .card h3, .card h4 { margin-top: 0; }
+    .card > :last-child { margin-bottom: 0; }
+    .step-list { padding-left: 24px; }
+    .step-list li { margin: 9px 0; padding-left: 4px; }
+    .checklist { padding: 0; list-style: none; }
+    .checklist li { position: relative; margin: 8px 0; padding-left: 28px; }
+    .checklist li::before { position: absolute; left: 2px; color: var(--green); content: "✓"; font-weight: 900; }
+    .xlist { padding: 0; list-style: none; }
+    .xlist li { position: relative; margin: 8px 0; padding-left: 28px; }
+    .xlist li::before { position: absolute; left: 2px; color: #d32626; content: "✕"; font-weight: 900; }
+
+    .table-wrap { margin: 18px 0; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; border: 1px solid #ddd; text-align: left; vertical-align: top; }
+    th { background: var(--sidebar); }
+    tr:nth-child(even) { background: #f8f8f8; }
+    .status-table td:first-child { font-weight: 700; }
+    details { border-bottom: 1px solid #ddd; }
+    summary { padding: 14px 4px; font-weight: 700; cursor: pointer; }
+    details > div { padding: 0 4px 14px; color: #333; }
+    .diagram { padding: 18px; overflow-x: auto; border: 1px solid var(--line); background: #fafafa; }
+    .diagram pre { min-width: 620px; margin: 0; line-height: 1.7; }
+    .small { color: var(--muted); font-size: 13px; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 12px; color: white; background: var(--green); font-size: 12px; font-weight: 700; }
+    .danger-pill { background: #d32626; }
+    .toc-inline { columns: 2; padding-left: 22px; }
+    .toc-inline li { margin: 7px 0; }
+    .footer { margin-left: var(--sidebar-width); padding: 35px clamp(24px, 5vw, 58px); color: white; background: var(--nav); }
+    .footer p { max-width: 900px; }
+
+    @media (max-width: 900px) {
+      :root { --sidebar-width: 0px; }
+      .header-tag { display: none; }
+      .menu-button { display: inline-block; }
+      .sidebar {
+        width: min(315px, 86vw);
+        transform: translateX(-105%);
+        transition: transform .2s ease;
+        box-shadow: 3px 0 12px rgba(0,0,0,.25);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-close { display: block; }
+      .overlay.open { display: block; }
+      .main, .footer { margin-left: 0; }
+    }
+    @media (max-width: 650px) {
+      html, body { max-width: 100%; overflow-x: hidden; }
+      .site-header { padding: 0 10px; }
+      .logo span:last-child { display: none; }
+      .header-actions .header-button { display: none; }
+      .article { width: 100%; min-width: 0; padding-right: 18px; padding-left: 18px; overflow-wrap: break-word; }
+      .chapter-nav { flex-wrap: wrap; }
+      .chapter-nav span:empty { display: none; }
+      .chapter-nav a:last-child { margin-left: auto; }
+      .code, .table-wrap, .diagram { max-width: 100%; }
+      .intro-panel, .note, .warning, .info { margin-right: -18px; margin-left: -18px; }
+      .grid.two, .grid.three { grid-template-columns: 1fr; }
+      .toc-inline { columns: 1; }
+    }
+    @media print {
+      .site-header, .topic-nav, .sidebar, .overlay, .chapter-nav, .try-button { display: none !important; }
+      .main, .footer { margin: 0; }
+      .article { width: 100%; padding: 0; }
+      .chapter { break-before: page; }
+      .chapter:first-child { break-before: auto; }
+      .example, .card, table { break-inside: avoid; box-shadow: none; }
+      .intro-panel, .note, .warning, .info { margin-right: 0; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <button class="menu-button" id="menu-button" type="button" aria-controls="sidebar" aria-expanded="false">☰ Chapters</button>
+    <a class="logo" href="#home"><span class="logo-mark">°C</span><span>Project Guild</span></a>
+    <span class="header-tag">Body Temperature Monitor · complete beginner handbook</span>
+    <div class="header-actions">
+      <button class="header-button" type="button" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <nav class="topic-nav" aria-label="Main topics">
+    <a class="active" href="#home">HOME</a>
+    <a href="#quick-start">QUICK START</a>
+    <a href="#hardware">HARDWARE</a>
+    <a href="#firmware">FIRMWARE</a>
+    <a href="#run">RUN</a>
+    <a href="#dashboard">DASHBOARD</a>
+    <a href="#ai">AI</a>
+    <a href="#data">DATA</a>
+    <a href="#api">API</a>
+    <a href="#troubleshooting">HELP</a>
+    <a href="#reference">REFERENCE</a>
+  </nav>
+
+  <aside class="sidebar" id="sidebar" aria-label="All guide chapters">
+    <button class="sidebar-close" id="sidebar-close" type="button">✕ Close chapters</button>
+    <h2>Project Tutorial</h2>
+    <h3>Getting started</h3>
+    <a class="active" href="#home">Project Home</a>
+    <a href="#quick-start">Quick Start</a>
+    <a href="#safety">Safety First</a>
+    <a href="#system">How It Works</a>
+    <a href="#requirements">Requirements</a>
+    <a href="#folder">Open the Folder</a>
+    <a href="#python">Install Python</a>
+    <h3>Build the device</h3>
+    <a href="#hardware">Know the Hardware</a>
+    <a href="#wiring">Wire the Sensor</a>
+    <a href="#arduino">Install Arduino Tools</a>
+    <a href="#firmware">Upload Firmware</a>
+    <a href="#hardware-test">Test the Hardware</a>
+    <h3>Use the project</h3>
+    <a href="#run">Start Everything</a>
+    <a href="#measurement">Take a Measurement</a>
+    <a href="#dashboard">Read the Dashboard</a>
+    <a href="#status-rules">Status Rules</a>
+    <a href="#ai">Configure AI</a>
+    <a href="#ask-ai">Use AI Features</a>
+    <h3>Own your data</h3>
+    <a href="#data">Database & Backups</a>
+    <a href="#api-test">Test Without Hardware</a>
+    <a href="#api">API Reference</a>
+    <a href="#calibration">Validation & Calibration</a>
+    <h3>Fix and maintain</h3>
+    <a href="#troubleshooting">Troubleshooting</a>
+    <a href="#security">Security & Privacy</a>
+    <a href="#maintenance">Maintenance</a>
+    <a href="#files">Project Files</a>
+    <a href="#reference">Command Reference</a>
+    <a href="#glossary">Glossary</a>
+    <a href="#final-checklist">Final Checklist</a>
+  </aside>
+  <div class="overlay" id="overlay" aria-hidden="true"></div>
+
+  <main class="main">
+    <article class="article">
+      <section class="chapter" id="home">
+        <h1>Body Temperature Monitor Tutorial</h1>
+        <div class="chapter-nav"><span></span><a class="nav-button" href="#quick-start">Next ❯</a></div>
+        <div class="intro-panel">
+          <p>This handbook teaches you how to assemble, install, start, use, understand, back up, and troubleshoot the entire project.</p>
+          <p>You are not expected to be a developer. Every command is shown exactly, technical terms are explained, and successful output is described.</p>
+        </div>
+        <h2>What this project does</h2>
+        <p>A MAX30205 sensor measures temperature. A NodeMCU ESP8266 reads the sensor, sends text through a USB cable, and stops after five valid samples. A Python bridge averages those samples and posts one result to a local Flask server. Flask stores the reading in SQLite and serves a seven-day browser dashboard.</p>
+        <div class="diagram" aria-label="System data flow">
+          <pre>MAX30205 sensor
+      │ I2C wires: SDA + SCL
+      ▼
+NodeMCU ESP8266
+      │ USB serial / Windows COM port
+      ▼
+serial_bridge.py
+      │ local HTTP POST
+      ▼
+Flask app.py ──────► body_temperature.db
+      │                       │
+      └──── /api/data ◄───────┘
+              │
+              ▼
+       Browser dashboard
+              │
+              └── optional OpenRouter AI requests</pre>
+        </div>
+        <div class="warning">
+          <p><strong>This is an educational prototype, not a medical device.</strong></p>
+          <p>A skin-contact sensor does not automatically represent core body temperature. Never use this dashboard alone to diagnose illness, decide that somebody is safe, or replace a clinical thermometer or qualified care.</p>
+        </div>
+        <h2>What you will learn</h2>
+        <ol class="toc-inline">
+          <li>Which parts and programs are required</li>
+          <li>How to wire 3.3 V safely</li>
+          <li>How to install Python packages</li>
+          <li>How to prepare Arduino IDE</li>
+          <li>How to upload the supplied firmware</li>
+          <li>How to identify the COM port</li>
+          <li>How to run Flask and the USB bridge</li>
+          <li>How to take a reliable measurement</li>
+          <li>How averages and status rules work</li>
+          <li>How optional AI uses your data</li>
+          <li>How to back up or reset the database</li>
+          <li>How to diagnose every common failure point</li>
+        </ol>
+      </section>
+
+      <section class="chapter" id="quick-start">
+        <h1>Quick Start</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#home">❮ Previous</a><a class="nav-button" href="#safety">Next ❯</a></div>
+        <p>Use this chapter only after the one-time installation and firmware upload are complete. New users should continue through the full guide once.</p>
+        <h2>Start the project in five steps</h2>
+        <ol class="step-list">
+          <li>Check the four sensor wires, then connect the ESP8266 to the PC by data-capable USB.</li>
+          <li>Close Arduino Serial Monitor and every other program using the board’s COM port.</li>
+          <li>Open PowerShell in the project folder and start Flask.</li>
+          <li>Open a second PowerShell in the same folder and start the USB bridge with the correct COM port.</li>
+          <li>Press <b>RST</b>, hold the sensor consistently for about 15 seconds, and open the dashboard.</li>
+        </ol>
+        <div class="example">
+          <h3>Example</h3>
+          <div class="example-label">PowerShell window 1 — server</div>
+          <pre class="code"><code>python app.py</code></pre>
+          <div class="example-label">PowerShell window 2 — bridge</div>
+          <pre class="code"><code>python serial_bridge.py --port COM4</code></pre>
+          <a class="try-button" href="http://localhost:5000">Open dashboard »</a>
+        </div>
+        <div class="info">
+          <p><strong>Replace COM4 when necessary.</strong> Arduino IDE → Tools → Port shows the correct value. It may be COM3, COM5, or another number.</p>
+        </div>
+        <h2>Successful result</h2>
+        <pre class="code output"><code>[Bridge] Five-sample average: 36.70 C.
+[Flask] Stored average 36.70 C (HTTP 201).
+[Bridge] Waiting for the next RST press.</code></pre>
+        <p>The dashboard refreshes within approximately five seconds. Press RST once for each new measurement. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> in both PowerShell windows when finished.</p>
+      </section>
+
+      <section class="chapter" id="safety">
+        <h1>Safety First</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#quick-start">❮ Previous</a><a class="nav-button" href="#system">Next ❯</a></div>
+        <h2>Electrical safety</h2>
+        <ul class="checklist">
+          <li>Unplug USB before adding, removing, or moving any wire.</li>
+          <li>Connect sensor VCC only to the NodeMCU pin labeled <b>3V3</b>.</li>
+          <li>Read labels printed on your own module; physical pin order varies.</li>
+          <li>Check for loose strands, bent pins, or wires touching neighboring pins.</li>
+          <li>Use the PC’s USB port or a normal regulated USB source to power the NodeMCU.</li>
+        </ul>
+        <ul class="xlist">
+          <li>Do not connect the four-pin MAX30205 module to VIN, VU, or 5 V.</li>
+          <li>Do not rewire the board while powered.</li>
+          <li>Do not continue if a component becomes unusually hot, smells burnt, or disconnects repeatedly.</li>
+          <li>Do not connect the sensor directly to mains electricity.</li>
+        </ul>
+        <h2>Medical boundary</h2>
+        <p>The project’s 36.0–37.0 °C range is a prototype software rule, not a universal medical threshold. Measurement location, contact pressure, stabilization time, ambient conditions, sensor packaging, and ESP8266 heat can all affect the reading.</p>
+        <div class="warning">
+          <p><strong>Use appropriate local medical help for severe symptoms.</strong></p>
+          <p>Do not wait for this project when someone has trouble breathing, persistent chest pain, confusion, a seizure, fainting, cannot wake or stay awake, or otherwise appears seriously unwell.</p>
+        </div>
+        <h2>Data safety</h2>
+        <p>The server has no user login. Keep it on a trusted PC and private network. The optional OpenRouter key is a secret with possible billing access; never publish the <code>.env</code> file or paste the key into screenshots.</p>
+      </section>
+
+      <section class="chapter" id="system">
+        <h1>How the System Works</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#safety">❮ Previous</a><a class="nav-button" href="#requirements">Next ❯</a></div>
+        <h2>The six independent pieces</h2>
+        <div class="grid three">
+          <div class="card"><h3>1. Sensor</h3><p>MAX30205 produces a digital temperature value over I2C.</p></div>
+          <div class="card"><h3>2. Firmware</h3><p>The ESP8266 sketch finds the sensor, rejects invalid reads, and emits five <code>TEMP_C</code> lines.</p></div>
+          <div class="card"><h3>3. USB serial</h3><p>Windows exposes the board as a COM port at 115200 baud.</p></div>
+          <div class="card"><h3>4. Bridge</h3><p><code>serial_bridge.py</code> waits for a measurement start, averages exactly five valid readings, and posts once.</p></div>
+          <div class="card"><h3>5. Server</h3><p><code>app.py</code> validates API input, stores SQLite rows, calculates averages, and serves the page.</p></div>
+          <div class="card"><h3>6. Browser</h3><p><code>index.html</code> requests current server data every five seconds and displays it.</p></div>
+        </div>
+        <h2>What does and does not use the internet</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Task</th><th>Internet required?</th><th>Reason</th></tr></thead>
+            <tbody>
+              <tr><td>Install Python/Arduino packages</td><td>Yes, initially</td><td>Downloads software and libraries.</td></tr>
+              <tr><td>Sensor → ESP8266 → PC</td><td>No</td><td>Uses wires and USB only.</td></tr>
+              <tr><td>Bridge → Flask</td><td>No</td><td>Uses <code>localhost</code> on the same PC.</td></tr>
+              <tr><td>Dashboard on the same PC</td><td>No</td><td>Uses the local Flask server.</td></tr>
+              <tr><td>OpenRouter AI features</td><td>Yes</td><td>Sends a limited request to OpenRouter.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note">
+          <p><strong>No ESP8266 Wi-Fi configuration exists in the current firmware.</strong> You do not need an SSID, Wi-Fi password, PC LAN address, firewall rule for the board, <code>SERVER_URL</code> in firmware, or <code>secrets.h</code>.</p>
+        </div>
+      </section>
+
+      <section class="chapter" id="requirements">
+        <h1>Requirements</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#system">❮ Previous</a><a class="nav-button" href="#folder">Next ❯</a></div>
+        <h2>Hardware checklist</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Item</th><th>Required detail</th><th>Why it matters</th></tr></thead>
+            <tbody>
+              <tr><td>Windows PC/laptop</td><td>Windows 10 or 11; permission to install software</td><td>Runs Python, SQLite, bridge, and browser.</td></tr>
+              <tr><td>NodeMCU ESP8266</td><td>ESP-12E-style development board with USB connector</td><td>Runs the supplied Arduino sketch.</td></tr>
+              <tr><td>MAX30205 module</td><td>Four pins labeled VCC, GND, SCL, SDA</td><td>Matches the documented wiring.</td></tr>
+              <tr><td>Jumper wires</td><td>Four wires with ends matching both boards</td><td>Carries power and I2C signals.</td></tr>
+              <tr><td>Micro-USB cable</td><td>Data-capable, not charge-only</td><td>Programming and serial data require data wires.</td></tr>
+              <tr><td>Clinical reference</td><td>Optional but strongly recommended</td><td>Needed for meaningful comparison and validation.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2>Software checklist</h2>
+        <ul>
+          <li><a href="https://www.python.org/downloads/windows/">Python 3 for Windows</a></li>
+          <li><a href="https://www.arduino.cc/en/software">Arduino IDE 2</a></li>
+          <li>ESP8266 board package by ESP8266 Community</li>
+          <li>ProtoCentral MAX30205 Body Temperature Sensor Library</li>
+          <li>Flask, Flask-Cors, and pyserial from <a href="../requirements.txt"><code>requirements.txt</code></a></li>
+          <li>A modern browser such as Edge, Chrome, or Firefox</li>
+        </ul>
+        <h2>Optional AI requirements</h2>
+        <ul>
+          <li>An OpenRouter account and API key</li>
+          <li>An exact OpenRouter model ID supported by your account</li>
+          <li>Sufficient credit if that model is paid</li>
+          <li>Internet access during setup validation and every AI request</li>
+        </ul>
+      </section>
+
+      <section class="chapter" id="folder">
+        <h1>Open the Project Folder</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#requirements">❮ Previous</a><a class="nav-button" href="#python">Next ❯</a></div>
+        <h2>What “project folder” means</h2>
+        <p>It is the folder containing <code>app.py</code>, <code>serial_bridge.py</code>, <code>requirements.txt</code>, <code>setup.ps1</code>, and <code>index.html</code>. In this workspace it is:</p>
+        <pre class="code"><code>D:\Code\Baimon_Project</code></pre>
+        <h2>Easiest method</h2>
+        <ol class="step-list">
+          <li>Open File Explorer.</li>
+          <li>Browse to <code>D:\Code\Baimon_Project</code>.</li>
+          <li>Click the address bar at the top.</li>
+          <li>Type <code>powershell</code> and press <kbd>Enter</kbd>.</li>
+          <li>A PowerShell window opens already inside the correct folder.</li>
+        </ol>
+        <h2>Command method</h2>
+        <div class="example">
+          <h3>Example</h3>
+          <pre class="code"><code>Set-Location "D:\Code\Baimon_Project"
+Get-Location
+Get-ChildItem</code></pre>
+          <p><code>Get-Location</code> should end with <code>Baimon_Project</code>. <code>Get-ChildItem</code> should list <code>app.py</code>.</p>
+        </div>
+        <div class="note">
+          <p>If the project is moved, use its new location. Commands such as <code>python app.py</code> fail when PowerShell is in the wrong folder.</p>
+        </div>
+      </section>
+
+      <section class="chapter" id="python">
+        <h1>Install Python</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#folder">❮ Previous</a><a class="nav-button" href="#hardware">Next ❯</a></div>
+        <h2>Install and verify</h2>
+        <ol class="step-list">
+          <li>Download a current Python 3 release from the official Windows page.</li>
+          <li>Run the installer or Python install manager.</li>
+          <li>Allow the option that makes the <code>python</code> command available when prompted.</li>
+          <li>Close every old PowerShell window, open a new one, and check the version.</li>
+        </ol>
+        <pre class="code"><code>python --version</code></pre>
+        <pre class="code output"><code>Python 3.x.x</code></pre>
+        <p>The exact minor version can differ. The important part is a working Python 3 command.</p>
+        <h2>Install project packages</h2>
+        <p>Open PowerShell in the project folder and run:</p>
+        <pre class="code"><code>python -m pip install -r requirements.txt</code></pre>
+        <p>This installs the pinned project dependencies:</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Package</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td>Flask 3.1.3</td><td>Local web server and API routes.</td></tr>
+              <tr><td>Flask-Cors 6.0.5</td><td>Cross-origin response support used by the app.</td></tr>
+              <tr><td>pyserial 3.5</td><td>Reads the ESP8266 Windows COM port.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2>Verify the packages</h2>
+        <pre class="code"><code>python -m pip show Flask pyserial</code></pre>
+        <p>Both packages should show a name, version, and installed location.</p>
+        <div class="info">
+          <p>If <code>py --version</code> works but <code>python --version</code> does not, you may use <code>py</code> in place of <code>python</code> throughout this handbook.</p>
+        </div>
+      </section>
+
+      <section class="chapter" id="hardware">
+        <h1>Know the Hardware</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#python">❮ Previous</a><a class="nav-button" href="#wiring">Next ❯</a></div>
+        <h2>NodeMCU ESP8266</h2>
+        <p>The NodeMCU is the development board. Its ESP8266 microcontroller runs the firmware. The board adds a USB-to-serial chip, voltage regulation, RST and FLASH buttons, and labeled pins.</p>
+        <ul>
+          <li><b>RST:</b> restarts the firmware and begins a fresh measurement cycle.</li>
+          <li><b>FLASH:</b> assists upload mode on boards that do not enter it automatically.</li>
+          <li><b>3V3:</b> regulated 3.3 V output used for the sensor.</li>
+          <li><b>D1:</b> board label mapped to GPIO5; used as I2C SCL.</li>
+          <li><b>D2:</b> board label mapped to GPIO4; used as I2C SDA.</li>
+          <li><b>GND:</b> electrical ground shared with the sensor.</li>
+        </ul>
+        <h2>MAX30205 module</h2>
+        <p>The MAX30205 is a digital temperature sensor. The firmware scans its complete valid I2C address range from <code>0x40</code> through <code>0x5F</code>, so modules configured at addresses such as <code>0x4C</code> are supported.</p>
+        <p>The sensor measures its own silicon temperature and whatever thermal path reaches it. A breakout board, wire placement, enclosure, air movement, and nearby ESP8266 heat can affect results.</p>
+        <h2>USB cable and COM port</h2>
+        <p>A charge-only cable can power LEDs but cannot upload firmware or carry readings. A correct data cable makes Windows create a port named COM followed by a number.</p>
+      </section>
+
+      <section class="chapter" id="wiring">
+        <h1>Wire the Sensor</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#hardware">❮ Previous</a><a class="nav-button" href="#arduino">Next ❯</a></div>
+        <div class="warning">
+          <p><strong>Disconnect USB first.</strong> Connect MAX30205 VCC to <b>3V3 only</b>, never VIN, VU, or 5 V.</p>
+        </div>
+        <h2>Exact wiring table</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>MAX30205 label</th><th>NodeMCU label</th><th>ESP8266 pin</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td><b>VCC</b></td><td><b>3V3</b></td><td>3.3 V supply</td><td>Powers the sensor safely.</td></tr>
+              <tr><td><b>GND</b></td><td><b>GND</b></td><td>Ground</td><td>Provides common electrical reference.</td></tr>
+              <tr><td><b>SDA</b></td><td><b>D2</b></td><td>GPIO4</td><td>I2C data line.</td></tr>
+              <tr><td><b>SCL</b></td><td><b>D1</b></td><td>GPIO5</td><td>I2C clock line.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2>Safe assembly sequence</h2>
+        <ol class="step-list">
+          <li>Place both boards on a non-conductive surface.</li>
+          <li>Unplug USB and any other power.</li>
+          <li>Find each printed pin label on both boards.</li>
+          <li>Connect VCC → 3V3.</li>
+          <li>Connect GND → GND.</li>
+          <li>Connect SDA → D2.</li>
+          <li>Connect SCL → D1.</li>
+          <li>Leave OS or alarm pins disconnected if present.</li>
+          <li>Gently pull each wire to confirm it is seated.</li>
+          <li>Trace every connection against the table before applying power.</li>
+        </ol>
+        <div class="example">
+          <h3>Wiring check</h3>
+          <pre class="code"><code>Sensor VCC ───────── NodeMCU 3V3
+Sensor GND ───────── NodeMCU GND
+Sensor SDA ───────── NodeMCU D2 / GPIO4
+Sensor SCL ───────── NodeMCU D1 / GPIO5</code></pre>
+        </div>
+        <p>Keep the MAX30205 physically separated from the ESP8266 and voltage regulator. Board heat can warm the sensor and create a systematic high reading.</p>
+      </section>
+
+      <section class="chapter" id="arduino">
+        <h1>Install Arduino Tools</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#wiring">❮ Previous</a><a class="nav-button" href="#firmware">Next ❯</a></div>
+        <h2>1. Install Arduino IDE 2</h2>
+        <p>Download and install the current supported Arduino IDE 2 from the official Arduino site.</p>
+        <h2>2. Add ESP8266 support</h2>
+        <ol class="step-list">
+          <li>Open Arduino IDE.</li>
+          <li>Open <b>File → Preferences</b>.</li>
+          <li>Find <b>Additional Boards Manager URLs</b>.</li>
+          <li>Add the following exact URL and save:</li>
+        </ol>
+        <pre class="code"><code>https://arduino.esp8266.com/stable/package_esp8266com_index.json</code></pre>
+        <ol class="step-list" start="5">
+          <li>Open <b>Tools → Board → Boards Manager</b>.</li>
+          <li>Search for <code>esp8266</code>.</li>
+          <li>Install <b>esp8266 by ESP8266 Community</b>.</li>
+          <li>Select <b>Tools → Board → ESP8266 Boards → NodeMCU 1.0 (ESP-12E Module)</b>.</li>
+        </ol>
+        <h2>3. Install the MAX30205 library</h2>
+        <ol class="step-list">
+          <li>Open <b>Tools → Manage Libraries</b>.</li>
+          <li>Search for <code>Protocentral MAX30205</code>.</li>
+          <li>Install <b>ProtoCentral MAX30205 Body Temperature Sensor Library</b>.</li>
+        </ol>
+        <h2>4. Identify the COM port</h2>
+        <ol class="step-list">
+          <li>Connect the NodeMCU with a data-capable USB cable.</li>
+          <li>Open <b>Tools → Port</b>.</li>
+          <li>Write down the COM number shown next to the ESP8266 or CP210x device.</li>
+        </ol>
+        <div class="info">
+          <p>If no port appears, try another USB data cable and USB socket. Many NodeMCU boards use a Silicon Labs CP210x chip and may require the <a href="https://www.silabs.com/software-and-tools/usb-to-uart-bridge-vcp-drivers">CP210x VCP driver</a>.</p>
+        </div>
+      </section>
+
+      <section class="chapter" id="firmware">
+        <h1>Upload Firmware</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#arduino">❮ Previous</a><a class="nav-button" href="#hardware-test">Next ❯</a></div>
+        <h2>What firmware does</h2>
+        <p>The included sketch starts at 115200 baud, scans I2C addresses <code>0x40–0x5F</code>, waits three seconds, collects five valid samples three seconds apart, and then stops until reset.</p>
+        <h2>Upload procedure</h2>
+        <ol class="step-list">
+          <li>Unplug USB.</li>
+          <li>Temporarily disconnect the MAX30205 from the NodeMCU.</li>
+          <li>Reconnect only the NodeMCU by USB.</li>
+          <li>Open <a href="../firmware/max30205_esp8266/max30205_esp8266.ino"><code>firmware/max30205_esp8266/max30205_esp8266.ino</code></a> in Arduino IDE.</li>
+          <li>Confirm board: <b>NodeMCU 1.0 (ESP-12E Module)</b>.</li>
+          <li>Confirm the correct COM port.</li>
+          <li>Click the right-arrow <b>Upload</b> button.</li>
+          <li>Wait until the IDE reports that uploading is complete.</li>
+          <li>Unplug USB, reconnect the sensor exactly as documented, and reconnect USB.</li>
+        </ol>
+        <h2>If automatic upload mode fails</h2>
+        <ol class="step-list">
+          <li>Hold the board’s <b>FLASH</b> button.</li>
+          <li>Start Upload in Arduino IDE.</li>
+          <li>Release FLASH when the IDE begins connecting or writing.</li>
+        </ol>
+        <div class="note">
+          <p>You only need to upload again if the firmware file changes, the ESP8266 is replaced, or another sketch overwrites it. Normal measurements do not erase firmware.</p>
+        </div>
+      </section>
+
+      <section class="chapter" id="hardware-test">
+        <h1>Test the Hardware</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#firmware">❮ Previous</a><a class="nav-button" href="#run">Next ❯</a></div>
+        <h2>Temporary Serial Monitor test</h2>
+        <p>Before running the Python bridge, Arduino Serial Monitor can confirm the firmware and sensor work.</p>
+        <ol class="step-list">
+          <li>Open Arduino IDE → Tools → Serial Monitor.</li>
+          <li>Set the baud rate to <b>115200</b>.</li>
+          <li>Press RST.</li>
+          <li>Watch for sensor detection and five temperature lines.</li>
+        </ol>
+        <pre class="code output"><code>Starting MAX30205 USB temperature monitor.
+MAX30205 detected at I2C address 0x4C.
+MEASUREMENT_START
+Waiting 3 seconds before sample 1 of 5.
+TEMP_C:36.68
+Sample 1 of 5 complete.
+...
+MEASUREMENT_DONE
+Measurement complete. Press RST to measure again.</code></pre>
+        <h2>Interpret the output</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Message</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>MAX30205 detected...</code></td><td>Power, I2C wiring, and sensor response are working.</td></tr>
+              <tr><td><code>MEASUREMENT_START</code></td><td>The bridge will clear old partial samples and begin a new group.</td></tr>
+              <tr><td><code>TEMP_C:...</code></td><td>One finite reading in the firmware’s accepted device range.</td></tr>
+              <tr><td><code>READ_ERROR</code></td><td>An incomplete or invalid read was ignored and will be retried.</td></tr>
+              <tr><td><code>MEASUREMENT_DONE</code></td><td>Five valid samples were produced; firmware is now idle.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="warning">
+          <p><strong>Close Serial Monitor after this test.</strong> Windows permits only one program to own the COM port, so the Python bridge cannot connect while Serial Monitor is open.</p>
+        </div>
+      </section>
+
+      <section class="chapter" id="run">
+        <h1>Start Everything</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#hardware-test">❮ Previous</a><a class="nav-button" href="#measurement">Next ❯</a></div>
+        <h2>PowerShell window 1: Flask server</h2>
+        <ol class="step-list">
+          <li>Open PowerShell in the project folder.</li>
+          <li>Run <code>python app.py</code>.</li>
+          <li>Leave the window open.</li>
+        </ol>
+        <div class="example">
+          <h3>Expected server start</h3>
+          <pre class="code"><code>python app.py</code></pre>
+          <pre class="code output"><code>Body temperature server running at  http://localhost:5000
+Database file: D:\Code\Baimon_Project\body_temperature.db
+ * Running on http://127.0.0.1:5000</code></pre>
+        </div>
+        <p>The terminal may also print a LAN address and a development-server warning. That is expected. Do not close the terminal.</p>
+        <h2>PowerShell window 2: USB bridge</h2>
+        <ol class="step-list">
+          <li>Open a second PowerShell in the project folder.</li>
+          <li>Use the COM port written down earlier.</li>
+          <li>Leave the window open.</li>
+        </ol>
+        <pre class="code"><code>python serial_bridge.py --port COM4</code></pre>
+        <pre class="code output"><code>USB bridge waiting for ESP8266 on COM4 at 115200 baud.
+Close Arduino Serial Monitor before running this bridge.
+Connected to COM4. Press RST to start a five-reading measurement.</code></pre>
+        <h2>Why two windows?</h2>
+        <p>The server and bridge are two long-running programs. Window 1 accepts and displays data. Window 2 talks to the physical board. Keeping them separate makes errors easy to locate.</p>
+        <h2>Start with optional AI</h2>
+        <p>After AI is configured, <code>.\setup.ps1</code> can replace <code>python app.py</code> in window 1. The bridge command in window 2 stays the same.</p>
+      </section>
+
+      <section class="chapter" id="measurement">
+        <h1>Take a Measurement</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#run">❮ Previous</a><a class="nav-button" href="#dashboard">Next ❯</a></div>
+        <h2>Recommended measurement routine</h2>
+        <ol class="step-list">
+          <li>Let the electronics reach a stable room temperature.</li>
+          <li>Keep the sensor away from the ESP8266 and direct sunlight.</li>
+          <li>Use the same body location and contact method each time.</li>
+          <li>For comparisons, allow contact to stabilize for 2–3 minutes before pressing RST.</li>
+          <li>Confirm the Flask and bridge windows are running.</li>
+          <li>Press RST once.</li>
+          <li>Do not move the sensor while five samples are collected.</li>
+          <li>Wait for HTTP 201 before removing the sensor.</li>
+        </ol>
+        <h2>Measurement timing</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Approximate time</th><th>Event</th></tr></thead>
+            <tbody>
+              <tr><td>0 seconds</td><td>RST restarts firmware and the sensor is detected.</td></tr>
+              <tr><td>3 seconds</td><td>Valid sample 1.</td></tr>
+              <tr><td>6 seconds</td><td>Valid sample 2.</td></tr>
+              <tr><td>9 seconds</td><td>Valid sample 3.</td></tr>
+              <tr><td>12 seconds</td><td>Valid sample 4.</td></tr>
+              <tr><td>15 seconds</td><td>Valid sample 5; bridge calculates and posts the average.</td></tr>
+              <tr><td>Within ~5 more seconds</td><td>Dashboard’s next refresh displays the stored result.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>If an I2C read is incomplete or invalid, firmware prints <code>READ_ERROR</code>, does not count it, and retries after another three seconds. Therefore a cycle can take longer than 15 seconds.</p>
+        <div class="example">
+          <h3>Successful bridge cycle</h3>
+          <pre class="code output"><code>[ESP8266] MEASUREMENT_START
+[Bridge] New measurement started; collecting 5 samples.
+[ESP8266] TEMP_C:36.68
+[Bridge] Collected sample 1/5.
+...
+[Bridge] Collected sample 5/5.
+[Bridge] Five-sample average: 36.70 C.
+[Flask] Stored average 36.70 C (HTTP 201).
+[Bridge] Waiting for the next RST press.</code></pre>
+        </div>
+        <h2>Take another reading</h2>
+        <p>Press RST again. Each reset-delimited cycle stores at most one five-sample average. Readings received before <code>MEASUREMENT_START</code> or after a completed set are ignored by the collector.</p>
+      </section>
+
+      <section class="chapter" id="dashboard">
+        <h1>Read the Dashboard</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#measurement">❮ Previous</a><a class="nav-button" href="#status-rules">Next ❯</a></div>
+        <p>Open <a href="http://localhost:5000">http://localhost:5000</a> on the server PC. The browser requests <code>/api/data</code> every five seconds.</p>
+        <h2>Screen controls</h2>
+        <ul>
+          <li><b>English/ไทย:</b> changes the dashboard language and remembers it in browser local storage.</li>
+          <li><b>Light/Dark mode:</b> changes appearance and remembers the choice in browser local storage.</li>
+          <li><b>Service status:</b> green means the latest request to Flask succeeded; red means the browser cannot currently reach it.</li>
+        </ul>
+        <h2>Temperature cards</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Display</th><th>Exact meaning</th></tr></thead>
+            <tbody>
+              <tr><td>Latest</td><td>The newest single stored row—the bridge’s most recent five-sample average.</td></tr>
+              <tr><td>Today average</td><td>Arithmetic mean of all stored rows whose local database date is today.</td></tr>
+              <tr><td>Weekly average</td><td>Arithmetic mean of all stored rows dated within the last seven calendar days including today.</td></tr>
+              <tr><td>Seven-day chart</td><td>One rounded daily average per calendar day. A gap means no row exists for that day.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2>What refreshing does</h2>
+        <p>Refreshing the browser does not delete readings. SQLite data and the latest saved AI assessment persist. An Ask AI answer is temporary and disappears on refresh. Language and theme preferences remain in that browser.</p>
+        <h2>Other devices on the private LAN</h2>
+        <p>Because Flask listens on <code>0.0.0.0:5000</code>, another trusted device may be able to open <code>http://PC_LAN_IP:5000</code> if Windows Firewall and network settings allow it. This is optional; the ESP8266 itself does not use the network.</p>
+      </section>
+
+      <section class="chapter" id="status-rules">
+        <h1>Status Rules</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#dashboard">❮ Previous</a><a class="nav-button" href="#ai">Next ❯</a></div>
+        <p>Status is determined by Python, not by the AI model. Daily averages are rounded to one decimal place before classification.</p>
+        <div class="note">
+          <p>The prototype normal range is <b>36.0–37.0 °C inclusive</b>. This is a software rule for the prototype, not medical clearance.</p>
+        </div>
+        <div class="table-wrap">
+          <table class="status-table">
+            <thead><tr><th>Status</th><th>Rule</th></tr></thead>
+            <tbody>
+              <tr><td>NORMAL</td><td>Today is within 36.0–37.0 °C, and the previous available day is absent or also in range.</td></tr>
+              <tr><td>NORMAL — IMPROVED</td><td>Today is in range and the most recent earlier available day was outside range.</td></tr>
+              <tr><td>NOT ENOUGH DATA</td><td>No reading today, or today is outside range but no earlier daily average exists.</td></tr>
+              <tr><td>WORSENING</td><td>Today leaves the normal range, crosses from below to above or vice versa, or moves more than 0.2 °C farther from the nearest normal boundary.</td></tr>
+              <tr><td>IMPROVING</td><td>Today remains outside range but moves more than 0.2 °C closer to the nearest normal boundary.</td></tr>
+              <tr><td>STABLE</td><td>Today remains outside range and its distance change is within the ±0.2 °C tolerance.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2>Examples</h2>
+        <div class="grid two">
+          <div class="card"><h3>36.7 today only</h3><p>In range → <b>NORMAL</b>.</p></div>
+          <div class="card"><h3>38.2 yesterday, 36.9 today</h3><p>Returned to range → <b>NORMAL — IMPROVED</b>.</p></div>
+          <div class="card"><h3>38.2 today only</h3><p>Out of range without comparison → <b>NOT ENOUGH DATA</b>.</p></div>
+          <div class="card"><h3>38.2 yesterday, 37.8 today</h3><p>Moved 0.4 °C closer → <b>IMPROVING</b>.</p></div>
+          <div class="card"><h3>37.8 yesterday, 37.9 today</h3><p>Change remains within tolerance → <b>STABLE</b>.</p></div>
+          <div class="card"><h3>37.5 yesterday, 38.0 today</h3><p>Moved farther away → <b>WORSENING</b>.</p></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="ai">
+        <h1>Configure Optional AI</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#status-rules">❮ Previous</a><a class="nav-button" href="#ask-ai">Next ❯</a></div>
+        <p>Skip this chapter if you only want measurement, storage, charts, and deterministic status. Those functions do not need OpenRouter.</p>
+        <h2>First-time setup</h2>
+        <ol class="step-list">
+          <li>Create an OpenRouter account.</li>
+          <li>Create an API key and copy it privately.</li>
+          <li>Choose a model and copy its exact model ID.</li>
+          <li>Ensure the account has any required credit.</li>
+          <li>Stop a running Flask server with <kbd>Ctrl</kbd> + <kbd>C</kbd>.</li>
+          <li>Open PowerShell in the project folder.</li>
+          <li>Run the setup launcher.</li>
+        </ol>
+        <pre class="code"><code>.\setup.ps1</code></pre>
+        <p>The API key prompt is hidden. The model ID prompt is visible. The script sends a tiny real request asking the model to reply with “OK,” so validation may incur a small charge.</p>
+        <h2>What the launcher does</h2>
+        <ol class="step-list">
+          <li>Reads an existing local <code>.env</code> when present.</li>
+          <li>Validates the saved key and model with OpenRouter.</li>
+          <li>If invalid or missing, repeatedly asks for replacements.</li>
+          <li>Leaves the old <code>.env</code> unchanged until replacement values validate.</li>
+          <li>Writes exactly <code>OPENROUTER_API_KEY</code> and <code>OPENROUTER_MODEL</code> to <code>.env</code>.</li>
+          <li>Places both values into the server process environment.</li>
+          <li>Starts <code>python app.py</code>.</li>
+        </ol>
+        <h2>If scripts are blocked</h2>
+        <p>Allow scripts only for the current PowerShell process, then retry:</p>
+        <pre class="code"><code>Set-ExecutionPolicy -Scope Process Bypass
+.\setup.ps1</code></pre>
+        <div class="warning">
+          <p><strong>Protect <code>.env</code>.</strong> Do not email it, upload it, commit it, show it in a screenshot, or paste it into support chats. A leaked API key should be revoked in OpenRouter immediately.</p>
+        </div>
+      </section>
+
+      <section class="chapter" id="ask-ai">
+        <h1>Use AI Features</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#ai">❮ Previous</a><a class="nav-button" href="#data">Next ❯</a></div>
+        <h2>AI Overview</h2>
+        <ol class="step-list">
+          <li>Take at least one reading today.</li>
+          <li>Open the AI Overview section.</li>
+          <li>Select <b>Analyze readings</b>.</li>
+          <li>Review the seven dates, averages, missing markers, and reading counts.</li>
+          <li>Select <b>Analyze now</b>.</li>
+        </ol>
+        <p>The server calculates and locks the official status. OpenRouter returns only one short action sentence. If temperature data changes between preview and confirmation, the server rejects the stale request and asks you to review again.</p>
+        <h2>Saved and reused assessments</h2>
+        <ul>
+          <li>The latest successful assessment is stored in SQLite.</li>
+          <li>Refreshing the page keeps that saved result.</li>
+          <li>A new or edited reading marks the saved assessment outdated.</li>
+          <li>If data is unchanged, the server reuses the saved result without another paid request.</li>
+        </ul>
+        <h2>Ask AI</h2>
+        <p>Enter one question and select <b>Ask</b> or press <kbd>Enter</kbd>. The question is required, trimmed, and limited to 500 characters. A successful plain-text answer is limited to 1,200 characters.</p>
+        <ul>
+          <li>The server supplies current seven-day aggregates and the locked status.</li>
+          <li>The model answers in the question’s language.</li>
+          <li>There is no conversation history.</li>
+          <li>Each answer replaces the previous one.</li>
+          <li>Refreshing clears the answer.</li>
+          <li>The model has no live web access.</li>
+          <li>Every request may use OpenRouter credit.</li>
+        </ul>
+        <h2>Data sent to OpenRouter</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Data</th><th>AI Overview</th><th>Ask AI</th></tr></thead>
+            <tbody>
+              <tr><td>Dates and daily averages</td><td>Sent</td><td>Sent</td></tr>
+              <tr><td>Missing-day markers and counts</td><td>Sent</td><td>Sent</td></tr>
+              <tr><td>Server-locked status</td><td>Sent</td><td>Sent</td></tr>
+              <tr><td>User question</td><td>Not sent</td><td>Sent</td></tr>
+              <tr><td>Individual raw database rows</td><td>Not intentionally sent</td><td>Not intentionally sent</td></tr>
+              <tr><td>Name or identity fields</td><td>Not collected by this app</td><td>Not collected by this app</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="chapter" id="data">
+        <h1>Database and Backups</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#ask-ai">❮ Previous</a><a class="nav-button" href="#api-test">Next ❯</a></div>
+        <h2>Where data lives</h2>
+        <p>Flask automatically creates <code>body_temperature.db</code> in the project folder. It is a SQLite database: one local file containing readings and the latest AI assessment.</p>
+        <h2>Database tables</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Table</th><th>Important fields</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td><code>readings</code></td><td><code>id</code>, <code>celsius</code>, <code>recorded_at</code></td><td>One row per stored bridge average or manual API reading.</td></tr>
+              <tr><td><code>ai_assessment</code></td><td>Status, current state, action, timestamps, reading signature, format version</td><td>Latest reusable AI Overview result.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2>Make a safe backup</h2>
+        <ol class="step-list">
+          <li>Stop Flask with <kbd>Ctrl</kbd> + <kbd>C</kbd>.</li>
+          <li>Use File Explorer to copy <code>body_temperature.db</code>.</li>
+          <li>Rename the copy with a date, for example <code>body_temperature-2026-07-16.db</code>.</li>
+          <li>Store the copy in a protected backup location.</li>
+          <li>Restart Flask.</li>
+        </ol>
+        <h2>Restore a backup</h2>
+        <ol class="step-list">
+          <li>Stop Flask.</li>
+          <li>Make a safety copy of the current database.</li>
+          <li>Copy the chosen backup into the project folder.</li>
+          <li>Name the restored file exactly <code>body_temperature.db</code>.</li>
+          <li>Start Flask and inspect the dashboard.</li>
+        </ol>
+        <h2>Start with an empty database</h2>
+        <div class="warning">
+          <p>This permanently removes saved history from the active database. Back it up first.</p>
+        </div>
+        <ol class="step-list">
+          <li>Stop Flask.</li>
+          <li>Rename or move <code>body_temperature.db</code> rather than deleting it immediately.</li>
+          <li>Start <code>python app.py</code>.</li>
+          <li>Flask creates a new empty database automatically.</li>
+        </ol>
+        <h2>Legacy migration</h2>
+        <p>On startup, the app can copy readings from an older <code>heartbeat.db</code>. It also handles a legacy <code>bpm</code> column by converting it to the current <code>celsius</code> name. Keep backups before testing migrations.</p>
+      </section>
+
+      <section class="chapter" id="api-test">
+        <h1>Test Without Hardware</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#data">❮ Previous</a><a class="nav-button" href="#api">Next ❯</a></div>
+        <p>A manual API test separates server/dashboard problems from sensor/USB problems. It adds a real row to the database.</p>
+        <h2>Post one test reading</h2>
+        <ol class="step-list">
+          <li>Start <code>python app.py</code>.</li>
+          <li>Open a second PowerShell in the project folder.</li>
+          <li>Run:</li>
+        </ol>
+        <pre class="code"><code>Invoke-RestMethod -Uri http://localhost:5000/api/reading -Method Post -ContentType "application/json" -Body '{"celsius":36.7}'</code></pre>
+        <pre class="code output"><code>status celsius recorded_at
+------ ------- -----------
+ok        36.7 2026-07-16T...</code></pre>
+        <p>Open or refresh the dashboard. If 36.7 appears, Flask, SQLite, the API, and the browser path work. Any remaining real-device failure is before Flask: COM port, bridge, firmware, wiring, or sensor.</p>
+        <h2>Post a historical test reading</h2>
+        <pre class="code"><code>Invoke-RestMethod -Uri http://localhost:5000/api/reading -Method Post -ContentType "application/json" -Body '{"celsius":38.0,"recorded_at":"2026-07-15T10:00:00"}'</code></pre>
+        <div class="note">
+          <p>Manual tests change averages and AI status. Use a disposable database or restore a backup if you do not want test readings mixed with real history.</p>
+        </div>
+      </section>
+
+      <section class="chapter" id="api">
+        <h1>API Reference</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#api-test">❮ Previous</a><a class="nav-button" href="#calibration">Next ❯</a></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Method</th><th>Path</th><th>Used by</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td>GET</td><td><code>/</code></td><td>Browser</td><td>Serves <code>index.html</code>.</td></tr>
+              <tr><td>POST</td><td><code>/api/reading</code></td><td>Bridge/manual test</td><td>Stores one numeric Celsius row and returns HTTP 201.</td></tr>
+              <tr><td>GET</td><td><code>/api/data</code></td><td>Dashboard</td><td>Returns latest, today, weekly, chart, analysis summary, and saved assessment.</td></tr>
+              <tr><td>POST</td><td><code>/api/assessment</code></td><td>AI Overview</td><td>Locks status, generates/reuses action, or returns not-enough-data guidance.</td></tr>
+              <tr><td>POST</td><td><code>/api/ask</code></td><td>Ask AI</td><td>Answers one question using server-owned context.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2>POST /api/reading</h2>
+        <h3>Required JSON</h3>
+        <pre class="code"><code>{"celsius": 36.7}</code></pre>
+        <p><code>celsius</code> must be convertible to a number. The API supplies the current local ISO timestamp when <code>recorded_at</code> is omitted.</p>
+        <h3>Optional timestamp</h3>
+        <pre class="code"><code>{"celsius": 36.7, "recorded_at": "2026-07-16T10:42:00"}</code></pre>
+        <h3>Success</h3>
+        <pre class="code output"><code>HTTP 201
+{"status":"ok","celsius":36.7,"recorded_at":"2026-07-16T10:42:00"}</code></pre>
+        <h3>Common errors</h3>
+        <pre class="code error-output"><code>HTTP 400 {"error":"missing 'celsius' field"}
+HTTP 400 {"error":"'celsius' must be a number"}</code></pre>
+        <div class="warning">
+          <p>The bridge and firmware restrict their device values, but the API itself only checks that <code>celsius</code> is numeric. It does not authenticate senders. Do not expose the endpoint to untrusted networks.</p>
+        </div>
+        <h2>POST /api/ask</h2>
+        <pre class="code"><code>{"question":"What does this week's dashboard show?"}</code></pre>
+        <p>The body must be a JSON object with a non-empty string of at most 500 characters. Success returns an <code>answer</code>. Missing AI configuration or an upstream failure returns a sanitized HTTP 503 error.</p>
+      </section>
+
+      <section class="chapter" id="calibration">
+        <h1>Validation and Calibration</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#api">❮ Previous</a><a class="nav-button" href="#troubleshooting">Next ❯</a></div>
+        <h2>First validate the complete path</h2>
+        <ul class="checklist">
+          <li>Firmware detects an address from 0x40 through 0x5F.</li>
+          <li>Five finite values appear in the sensor’s 0–50 °C device range.</li>
+          <li>Invalid I2C reads are rejected rather than averaged.</li>
+          <li>The bridge reports exactly one two-decimal average per RST cycle.</li>
+          <li>Flask returns HTTP 201.</li>
+          <li>The dashboard updates within approximately five seconds.</li>
+          <li>The reading remains after Flask restarts.</li>
+        </ul>
+        <h2>Do not add an offset from one comparison</h2>
+        <p>The firmware currently applies no temperature offset. A single difference can come from unstable contact, different measurement locations, ambient temperature, enclosure design, or ESP8266 heat.</p>
+        <h2>Careful comparison procedure</h2>
+        <ol class="step-list">
+          <li>Choose one repeatable sensor location and contact method.</li>
+          <li>Thermally isolate the MAX30205 from the ESP8266.</li>
+          <li>Allow contact to stabilize for 2–3 minutes.</li>
+          <li>Take a project measurement and a reliable clinical reference measurement as close together as practical.</li>
+          <li>Record both values, time, location, and conditions.</li>
+          <li>Repeat for at least 5–10 paired measurements across more than one session.</li>
+          <li>Calculate each difference: project value minus reference value.</li>
+          <li>Look for a stable, repeatable difference rather than one extreme pair.</li>
+        </ol>
+        <div class="note">
+          <p>A fixed offset cannot automatically convert skin-surface temperature into oral, tympanic, rectal, or core temperature. Those are different measurement methods and thermal environments.</p>
+        </div>
+      </section>
+
+      <section class="chapter" id="troubleshooting">
+        <h1>Troubleshooting</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#calibration">❮ Previous</a><a class="nav-button" href="#security">Next ❯</a></div>
+        <p>Follow the data path in order. Fix the first stage that does not show its expected result.</p>
+        <pre class="code"><code>Power → COM port → Firmware → Sensor → Bridge → Flask → SQLite → Browser → Optional AI</code></pre>
+
+        <h2>Installation problems</h2>
+        <details open><summary><code>python</code> is not recognized</summary><div><p>Close and reopen PowerShell. Try <code>py --version</code>. If that works, replace <code>python</code> with <code>py</code>. Otherwise reinstall Python and enable its command/path option.</p></div></details>
+        <details><summary><code>No module named flask</code> or <code>No module named serial</code></summary><div><p>PowerShell is using a Python environment where dependencies are missing. Run <code>python -m pip install -r requirements.txt</code> using the same <code>python</code> command used to start the app.</p></div></details>
+        <details><summary>pip installation fails</summary><div><p>Check internet access, spelling, and that PowerShell is in the project folder. Upgrade pip with <code>python -m pip install --upgrade pip</code>, then retry. On a managed PC, installation permissions or a proxy may require administrator support.</p></div></details>
+        <details><summary>PowerShell cannot find <code>app.py</code></summary><div><p>Run <code>Get-Location</code> and <code>Get-ChildItem</code>. Move into the folder containing <code>app.py</code> before running the command.</p></div></details>
+        <details><summary><code>setup.ps1</code> cannot be loaded because scripts are disabled</summary><div><p>Run <code>Set-ExecutionPolicy -Scope Process Bypass</code> in that window, then <code>.\setup.ps1</code>. The Process scope ends when the window closes.</p></div></details>
+
+        <h2>COM port and upload problems</h2>
+        <details open><summary>No COM port appears</summary><div><p>Use a known data cable, try another USB socket, reconnect the board, and check Device Manager or Arduino Tools → Port. Install the correct USB-to-serial driver, commonly CP210x. A power LED alone does not prove the cable carries data.</p></div></details>
+        <details><summary>COM number changes</summary><div><p>Windows can assign a different number after using another socket. Check Arduino IDE again and restart the bridge with the current <code>--port COMx</code>.</p></div></details>
+        <details><summary>Bridge says access denied / port busy</summary><div><p>Close Arduino Serial Monitor, Serial Plotter, another bridge window, and any terminal program using that COM port. Unplug/reconnect the board if the old process did not release it.</p></div></details>
+        <details><summary>Arduino upload cannot connect</summary><div><p>Disconnect the sensor, confirm NodeMCU 1.0 and the right port, then retry. If necessary, hold FLASH while starting Upload and release it when connecting begins.</p></div></details>
+        <details><summary>Upload compiles but library is missing</summary><div><p>Open Library Manager, search for <code>Protocentral MAX30205</code>, install the ProtoCentral library, and compile again.</p></div></details>
+
+        <h2>Sensor and measurement problems</h2>
+        <details open><summary><code>MAX30205 not found</code></summary><div><p>Unplug USB. Verify VCC→3V3, GND→GND, SDA→D2, SCL→D1. Inspect module labels rather than assuming pin order. Check connector contact. Unusual bare boards may lack I2C pull-up resistors.</p></div></details>
+        <details><summary>Repeated <code>READ_ERROR</code></summary><div><p>Look for loose wiring, weak breadboard contact, SDA/SCL reversal, excessive wire length, or unstable sensor power. Invalid reads are intentionally excluded, so wait to see whether retries succeed.</p></div></details>
+        <details><summary>Bridge connects but collects nothing</summary><div><p>Press RST after the bridge says Connected. The bridge needs to see <code>MEASUREMENT_START</code>; it ignores stray temperature lines outside an active cycle.</p></div></details>
+        <details><summary>Only some samples appear</summary><div><p>Keep waiting if firmware reported an error; only valid samples count. If output stops completely, inspect power, cable, and wiring, then press RST for a new clean cycle.</p></div></details>
+        <details><summary>Temperature is zero or outside 0–50 °C</summary><div><p>The firmware and bridge reject it. Treat it as an electrical/read failure rather than a body measurement.</p></div></details>
+        <details><summary>Temperature is plausible but consistently high</summary><div><p>Move the sensor farther from the ESP8266/regulator, reduce conductive heat through mounting, allow stabilization, and compare multiple paired readings with a clinical reference.</p></div></details>
+        <details><summary>Temperature changes too much</summary><div><p>Use constant contact pressure and location, prevent air movement, wait longer before starting, keep the subject and sensor still, and inspect the five individual samples.</p></div></details>
+
+        <h2>Server and dashboard problems</h2>
+        <details open><summary>Bridge cannot reach Flask</summary><div><p>Start <code>python app.py</code> in window 1 and leave it open. Confirm <code>http://localhost:5000</code> opens, then press RST for a new cycle. A failed post is not automatically queued for later.</p></div></details>
+        <details><summary>Port 5000 is already in use</summary><div><p>An older Flask process is probably running. Find its PowerShell window and stop it with Ctrl+C. Avoid starting two server copies against the same project database.</p></div></details>
+        <details><summary>Dashboard says offline</summary><div><p>Open localhost directly and inspect the Flask terminal for errors. The indicator becomes green only after a successful <code>/api/data</code> request.</p></div></details>
+        <details><summary>HTTP 201 appears but page is unchanged</summary><div><p>Wait at least five seconds, then refresh once. Confirm the browser is connected to the same Flask instance and inspect <code>/api/data</code>. Check the computer clock and the reading timestamp if daily placement looks wrong.</p></div></details>
+        <details><summary>Data vanished after moving the project</summary><div><p>The database is relative to the project folder. Ensure the original <code>body_temperature.db</code> was copied into the new folder next to <code>app.py</code>.</p></div></details>
+        <details><summary>Not enough data status</summary><div><p>Take a reading today. If today is outside the prototype range, store a reading on an earlier calendar day so the server has a comparison.</p></div></details>
+
+        <h2>AI problems</h2>
+        <details open><summary><code>AI unavailable — check server side</code></summary><div><p>Read the sanitized Flask log. Typical causes: missing/invalid key, incorrect model ID, insufficient credit, internet failure, unsupported response format, or a 20-second timeout.</p></div></details>
+        <details><summary>Saved key/model no longer validates</summary><div><p>Run <code>.\setup.ps1</code>. It leaves the old file unchanged while you test replacement values and saves only after success.</p></div></details>
+        <details><summary>AI result says outdated</summary><div><p>A reading changed after the saved conclusion. Open the preview again and request a fresh assessment.</p></div></details>
+        <details><summary>Ask AI forgets the previous question</summary><div><p>This is expected. Each request is deliberately independent; there is no conversation history or answer persistence.</p></div></details>
+      </section>
+
+      <section class="chapter" id="security">
+        <h1>Security and Privacy</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#troubleshooting">❮ Previous</a><a class="nav-button" href="#maintenance">Next ❯</a></div>
+        <h2>Current security boundary</h2>
+        <ul>
+          <li>Flask runs in debug/development mode and listens on every network interface.</li>
+          <li>API routes have no login, token, or device authentication.</li>
+          <li>Traffic uses plain HTTP, not HTTPS.</li>
+          <li>CORS is enabled.</li>
+          <li>Anyone who can reach the reading endpoint can submit numeric data.</li>
+        </ul>
+        <div class="warning">
+          <p><strong>Do not expose port 5000 to the public internet.</strong> Do not configure router port forwarding for this app. Use only a trusted private PC/network unless a developer adds production security.</p>
+        </div>
+        <h2>Local files to protect</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>File</th><th>Sensitivity</th><th>Protection</th></tr></thead>
+            <tbody>
+              <tr><td><code>.env</code></td><td>High: OpenRouter API key</td><td>Never share; restrict access; revoke leaked keys.</td></tr>
+              <tr><td><code>body_temperature.db</code></td><td>Personal measurement history</td><td>Back up only to trusted storage; control access.</td></tr>
+              <tr><td>Terminal screenshots/logs</td><td>May show paths, model ID, or errors</td><td>Review and redact before sharing.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2>AI privacy boundary</h2>
+        <p>Only the documented aggregate context and optional question are intentionally sent. Nonetheless, OpenRouter and the chosen model provider are external services. Avoid typing names, addresses, medical record numbers, or other identifying information into Ask AI.</p>
+      </section>
+
+      <section class="chapter" id="maintenance">
+        <h1>Maintenance</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#security">❮ Previous</a><a class="nav-button" href="#files">Next ❯</a></div>
+        <h2>Before every use</h2>
+        <ul class="checklist">
+          <li>Inspect wires and USB cable for damage.</li>
+          <li>Confirm sensor VCC is still on 3V3.</li>
+          <li>Check the current COM port.</li>
+          <li>Close Serial Monitor.</li>
+          <li>Confirm the PC clock and date are correct.</li>
+        </ul>
+        <h2>Regularly</h2>
+        <ul class="checklist">
+          <li>Back up <code>body_temperature.db</code> if history matters.</li>
+          <li>Inspect the sensor mounting for changed thermal contact.</li>
+          <li>Repeat comparison measurements after hardware changes.</li>
+          <li>Review OpenRouter usage and revoke unused keys.</li>
+          <li>Keep Windows, Python, Arduino IDE, browser, and drivers supported and patched.</li>
+        </ul>
+        <h2>Updating Python packages</h2>
+        <p>The repository pins exact versions in <code>requirements.txt</code>. Re-running the install command restores those expected versions:</p>
+        <pre class="code"><code>python -m pip install -r requirements.txt</code></pre>
+        <p>Do not change versions casually. Package upgrades can change behavior and should be followed by the full test suite.</p>
+        <h2>Run project tests</h2>
+        <pre class="code"><code>python -m unittest discover -s tests -v</code></pre>
+        <p>A healthy current checkout reports all tests as <code>ok</code> and ends with <code>OK</code>. Tests do not replace real hardware validation.</p>
+        <h2>Stop cleanly</h2>
+        <ol class="step-list">
+          <li>Wait until a measurement finishes posting.</li>
+          <li>Press Ctrl+C in the bridge window.</li>
+          <li>Press Ctrl+C in the Flask window.</li>
+          <li>Close the browser if desired.</li>
+          <li>Unplug USB before changing or storing wiring.</li>
+        </ol>
+      </section>
+
+      <section class="chapter" id="files">
+        <h1>Project Files</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#maintenance">❮ Previous</a><a class="nav-button" href="#reference">Next ❯</a></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Path</th><th>Purpose</th><th>Normal user action</th></tr></thead>
+            <tbody>
+              <tr><td><a href="../app.py"><code>app.py</code></a></td><td>Flask API, SQLite initialization/migration, aggregates, and dashboard server.</td><td>Run it; do not edit.</td></tr>
+              <tr><td><a href="../serial_bridge.py"><code>serial_bridge.py</code></a></td><td>Reads COM serial lines, averages five valid samples, posts one reading.</td><td>Run with correct port.</td></tr>
+              <tr><td><a href="../ai_assessment.py"><code>ai_assessment.py</code></a></td><td>Deterministic status rules and OpenRouter request/response validation.</td><td>Do not edit.</td></tr>
+              <tr><td><a href="../index.html"><code>index.html</code></a></td><td>Dashboard page, localization, theme, chart, AI controls, five-second refresh.</td><td>Opened through Flask.</td></tr>
+              <tr><td><a href="../setup.ps1"><code>setup.ps1</code></a></td><td>Validates and saves OpenRouter configuration, then starts Flask.</td><td>Run only for AI mode.</td></tr>
+              <tr><td><a href="../requirements.txt"><code>requirements.txt</code></a></td><td>Exact Python dependency versions.</td><td>Install with pip.</td></tr>
+              <tr><td><a href="../firmware/max30205_esp8266/max30205_esp8266.ino"><code>firmware/...ino</code></a></td><td>Arduino firmware for sensor scan and five-sample USB output.</td><td>Upload to ESP8266.</td></tr>
+              <tr><td><code>body_temperature.db</code></td><td>Generated SQLite history and saved assessment.</td><td>Back up; never hand-edit.</td></tr>
+              <tr><td><code>.env</code></td><td>Generated private OpenRouter key/model file.</td><td>Protect; never share.</td></tr>
+              <tr><td><a href="ai-conclusion.md"><code>docs/ai-conclusion.md</code></a></td><td>Developer-facing AI design and safety rules.</td><td>Reference only.</td></tr>
+              <tr><td><code>tests/</code></td><td>Automated checks for server, status, dashboard, AI, and bridge behavior.</td><td>Run before/after updates.</td></tr>
+              <tr><td><code>logs/</code></td><td>Three newest implementation change logs.</td><td>Read for recent changes.</td></tr>
+              <tr><td><code>docs/project_guild.html</code></td><td>This complete beginner handbook.</td><td>Open directly in a browser.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="chapter" id="reference">
+        <h1>Command Reference</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#files">❮ Previous</a><a class="nav-button" href="#glossary">Next ❯</a></div>
+        <h2>One-time setup</h2>
+        <pre class="code"><code>python --version
+python -m pip install -r requirements.txt
+python -m pip show Flask pyserial</code></pre>
+        <h2>Normal run without AI</h2>
+        <pre class="code"><code># Window 1
+python app.py
+
+# Window 2 — replace COM4 if needed
+python serial_bridge.py --port COM4</code></pre>
+        <h2>Run with AI</h2>
+        <pre class="code"><code># Window 1
+.\setup.ps1
+
+# Window 2
+python serial_bridge.py --port COM4</code></pre>
+        <h2>Temporary PowerShell script permission</h2>
+        <pre class="code"><code>Set-ExecutionPolicy -Scope Process Bypass
+.\setup.ps1</code></pre>
+        <h2>Bridge options</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>--port</code></td><td><code>COM4</code></td><td>Windows serial port.</td></tr>
+              <tr><td><code>--baud</code></td><td><code>115200</code></td><td>Serial speed; must match firmware.</td></tr>
+              <tr><td><code>--url</code></td><td><code>http://localhost:5000/api/reading</code></td><td>Flask reading endpoint.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2>Manual reading test</h2>
+        <pre class="code"><code>Invoke-RestMethod -Uri http://localhost:5000/api/reading -Method Post -ContentType "application/json" -Body '{"celsius":36.7}'</code></pre>
+        <h2>Tests</h2>
+        <pre class="code"><code>python -m unittest discover -s tests -v</code></pre>
+        <h2>Stop a running program</h2>
+        <pre class="code"><code>Ctrl+C</code></pre>
+      </section>
+
+      <section class="chapter" id="glossary">
+        <h1>Glossary</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#reference">❮ Previous</a><a class="nav-button" href="#final-checklist">Next ❯</a></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Term</th><th>Plain meaning</th></tr></thead>
+            <tbody>
+              <tr><td>API</td><td>A defined way for programs to exchange requests and responses.</td></tr>
+              <tr><td>Baud</td><td>Serial communication speed; this project uses 115200.</td></tr>
+              <tr><td>COM port</td><td>Windows name for a serial device connected through USB.</td></tr>
+              <tr><td>Dashboard</td><td>The browser page showing readings, chart, status, and AI controls.</td></tr>
+              <tr><td>Deterministic</td><td>The same input always follows fixed rules to produce the same status.</td></tr>
+              <tr><td>ESP8266</td><td>The microcontroller running the supplied sensor firmware.</td></tr>
+              <tr><td>Firmware</td><td>The program uploaded into and stored on the ESP8266.</td></tr>
+              <tr><td>Flask</td><td>The Python web framework running this project’s local server.</td></tr>
+              <tr><td>GPIO</td><td>Microcontroller pin number; D2 maps to GPIO4 and D1 maps to GPIO5.</td></tr>
+              <tr><td>HTTP 201</td><td>Success response meaning the server created/stored the reading.</td></tr>
+              <tr><td>I2C</td><td>Two-wire digital link between the sensor and ESP8266 using SDA and SCL.</td></tr>
+              <tr><td>JSON</td><td>Text data format used by the API, such as <code>{"celsius":36.7}</code>.</td></tr>
+              <tr><td>Localhost</td><td>The same computer; here it means the bridge/browser talks to Flask on the PC.</td></tr>
+              <tr><td>OpenRouter</td><td>External service used only for optional AI requests.</td></tr>
+              <tr><td>PowerShell</td><td>Windows terminal used to install and run project programs.</td></tr>
+              <tr><td>RST</td><td>Reset button that restarts firmware and begins a new measurement.</td></tr>
+              <tr><td>SDA / SCL</td><td>I2C data and clock wires.</td></tr>
+              <tr><td>SQLite</td><td>Embedded database stored as one local <code>.db</code> file.</td></tr>
+              <tr><td>Timestamp</td><td>Date and time attached to a stored reading.</td></tr>
+              <tr><td>USB serial bridge</td><td>Python program translating board text into a local HTTP reading request.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="chapter" id="final-checklist">
+        <h1>Final Checklist</h1>
+        <div class="chapter-nav"><a class="nav-button" href="#glossary">❮ Previous</a><a class="nav-button" href="#home">Home ❯</a></div>
+        <h2>One-time build complete</h2>
+        <ul class="checklist">
+          <li>Python 3 command works.</li>
+          <li>Requirements install without errors.</li>
+          <li>Arduino IDE 2 is installed.</li>
+          <li>ESP8266 Community board package is installed.</li>
+          <li>ProtoCentral MAX30205 library is installed.</li>
+          <li>NodeMCU 1.0 board and correct COM port are selected.</li>
+          <li>Firmware uploads successfully.</li>
+          <li>Sensor is wired VCC→3V3, GND→GND, SDA→D2, SCL→D1.</li>
+          <li>Serial output detects the sensor and produces five values.</li>
+        </ul>
+        <h2>Every-use success</h2>
+        <ul class="checklist">
+          <li>Serial Monitor is closed.</li>
+          <li>Flask starts and shows localhost:5000.</li>
+          <li>Bridge connects to the current COM port.</li>
+          <li>RST begins a new five-reading cycle.</li>
+          <li>Bridge prints a five-sample average.</li>
+          <li>Flask returns HTTP 201.</li>
+          <li>Dashboard service status is green.</li>
+          <li>Latest value updates and survives a server restart.</li>
+        </ul>
+        <h2>Responsible-use success</h2>
+        <ul class="checklist">
+          <li>The sensor is thermally isolated from board heat.</li>
+          <li>Measurement location and stabilization are consistent.</li>
+          <li>Results are treated as prototype skin-sensor data, not diagnosis.</li>
+          <li>Clinical decisions use an appropriate clinical thermometer and qualified advice.</li>
+          <li>The database and optional API key are protected.</li>
+          <li>Port 5000 is not exposed to the public internet.</li>
+        </ul>
+        <div class="intro-panel">
+          <p><strong>You are ready.</strong> For normal use, return to <a href="#quick-start">Quick Start</a>. When something fails, open <a href="#troubleshooting">Troubleshooting</a> and follow the data path from left to right.</p>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <h2>Project Guild</h2>
+    <p>Complete guide for the Body Temperature Monitor: MAX30205 → NodeMCU ESP8266 → USB/COM port → Python bridge → Flask/SQLite → browser, with optional OpenRouter guidance.</p>
+    <p class="small">Educational prototype only. This page uses an original W3Schools-inspired tutorial layout and does not claim affiliation with W3Schools.</p>
+  </footer>
+
+  <script>
+    (() => {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('overlay');
+      const menuButton = document.getElementById('menu-button');
+      const closeButton = document.getElementById('sidebar-close');
+      const links = [...sidebar.querySelectorAll('a[href^="#"]')];
+
+      function setMenu(open) {
+        sidebar.classList.toggle('open', open);
+        overlay.classList.toggle('open', open);
+        menuButton.setAttribute('aria-expanded', String(open));
+        overlay.setAttribute('aria-hidden', String(!open));
+      }
+
+      menuButton.addEventListener('click', () => setMenu(true));
+      closeButton.addEventListener('click', () => setMenu(false));
+      overlay.addEventListener('click', () => setMenu(false));
+      links.forEach(link => link.addEventListener('click', () => setMenu(false)));
+
+      const sections = links
+        .map(link => document.querySelector(link.getAttribute('href')))
+        .filter(Boolean);
+
+      function updateActiveChapter() {
+        let current = sections[0];
+        for (const section of sections) {
+          if (section.getBoundingClientRect().top <= 145) current = section;
+        }
+        links.forEach(link => {
+          link.classList.toggle('active', link.getAttribute('href') === '#' + current.id);
+        });
+      }
+
+      document.addEventListener('scroll', updateActiveChapter, { passive: true });
+      updateActiveChapter();
+    })();
+  </script>
+</body>
+</html>

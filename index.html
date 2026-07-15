@@ -98,14 +98,14 @@
     .section-divider::before, .section-divider::after { content:""; height:1px; flex:1; background:linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 32%, var(--line))); }
     .section-divider::after { transform:scaleX(-1); }
     .section-divider span { width:32px; height:32px; display:grid; place-items:center; background:var(--surface); border:1px solid var(--line); border-radius:50%; box-shadow:var(--shadow); font-size:13px; }
-    .abdul-sector { padding:18px; background:linear-gradient(145deg, color-mix(in srgb, var(--accent-soft) 72%, transparent), color-mix(in srgb, var(--surface) 78%, transparent)); border:1px solid color-mix(in srgb, var(--accent) 13%, var(--line)); border-radius:26px; }
-    .assessment-card { margin-top:0; padding:28px 30px; border-top:0; }
-    .assessment-head { display:flex; justify-content:space-between; align-items:start; gap:32px; }
-    .assessment-copy { max-width:820px; }
+    .ai-sector { padding:18px; background:linear-gradient(145deg, color-mix(in srgb, var(--accent-soft) 72%, transparent), color-mix(in srgb, var(--surface) 78%, transparent)); border:1px solid color-mix(in srgb, var(--accent) 13%, var(--line)); border-radius:26px; }
+    .assessment-card { margin-top:0; padding:30px; border-color:color-mix(in srgb, var(--accent) 24%, var(--line)); }
+    .assessment-head { display:flex; justify-content:space-between; align-items:flex-start; gap:32px; }
+    .assessment-copy { max-width:820px; flex:1; }
     .assessment-title-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; }
     .model-chip { display:inline-flex; align-items:center; gap:6px; margin-top:6px; padding:5px 9px; color:var(--muted); background:var(--soft); border:1px solid var(--line); border-radius:999px; font-size:11px; }
     .model-chip code { color:var(--ink); font:600 11px ui-monospace, SFMono-Regular, Consolas, monospace; }
-    .assessment-intro { margin:10px 0 0; color:var(--muted); font-size:13px; line-height:1.55; }
+    .assessment-intro { margin:10px 0 0; max-width:620px; color:var(--muted); font-size:14px; line-height:1.55; }
     .assessment-status { display:inline-block; margin-top:22px; padding:7px 10px; border:1px solid var(--line); border-radius:999px; background:var(--soft); font-size:12px; font-weight:750; letter-spacing:.045em; }
     .assessment-status.normal { color:#14532d; background:#f0fdf4; border-color:#bbf7d0; }
     .assessment-status.improving { color:#172554; background:#eef3ff; border-color:#cbd8f5; }
@@ -114,9 +114,10 @@
     .assessment-status.insufficient { color:#525252; background:#fafafa; }
     .assessment-status.outdated { color:#344054; background:#f2f4f7; border-color:#d0d5dd; }
     .assessment-status.loading { color:#3f3f46; background:#f4f4f5; }
-    .assessment-result { min-height:92px; }
-    .assessment-result h3 { margin:15px 0 6px; font-size:16px; }
+    .assessment-result { min-height:64px; }
+    .assessment-status[hidden], .assessment-result[hidden] { display:none; }
     .assessment-result p { margin:5px 0; color:var(--ink); font-size:14px; line-height:1.55; }
+    .assessment-result strong { font-weight:750; }
     .assessment-meta { display:flex; flex-wrap:wrap; gap:8px 24px; margin-top:15px; color:var(--muted); font-size:12px; }
     .assessment-error { margin:15px 0 0; padding:10px 12px; color:#991b1b; background:#fef2f2; border:1px solid #fecaca; border-radius:9px; font-size:13px; }
     .assessment-error[hidden] { display:none; }
@@ -136,6 +137,7 @@
     button:focus-visible { outline:3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset:3px; }
     button:disabled { cursor:wait; opacity:.6; }
     .request-button, .confirm-button { color:#fff; background:var(--primary-start); white-space:nowrap; box-shadow:0 8px 18px color-mix(in srgb, var(--accent) 22%, transparent); }
+    #request-assessment { min-height:48px; padding:13px 22px; font-size:14px; }
     .request-button:hover, .confirm-button:hover { background:var(--accent-hover); }
     .cancel-button { color:var(--ink); background:var(--soft); }
     .modal-backdrop { position:fixed; inset:0; z-index:10; display:grid; place-items:center; padding:24px; background:var(--backdrop); backdrop-filter:blur(5px); }
@@ -147,9 +149,10 @@
     .preview-list li { display:flex; justify-content:space-between; gap:18px; padding:8px 11px; color:var(--muted); font-size:12px; }
     .preview-list li + li { border-top:1px solid var(--line); }
     .preview-list strong { color:var(--ink); font-weight:650; }
-    .cost-note { margin-top:13px !important; font-size:12px !important; color:var(--muted) !important; }
     .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
-    footer { color:var(--muted); font-size:12px; margin-top:24px; padding-left:8px; }
+    .service-status { display:inline-flex; align-items:center; gap:8px; margin-top:24px; padding-left:8px; color:var(--muted); font-size:12px; }
+    .service-status-dot { width:9px; height:9px; flex:0 0 auto; border-radius:50%; background:#dc2626; box-shadow:0 0 0 4px color-mix(in srgb, #dc2626 14%, transparent); }
+    .service-status.online .service-status-dot { background:#16a34a; box-shadow:0 0 0 4px color-mix(in srgb, #16a34a 14%, transparent); }
     :root[data-theme="dark"] .assessment-status.normal { color:#bbf7d0; background:#143322; border-color:#287044; }
     :root[data-theme="dark"] .assessment-status.improving { color:#bfdbfe; background:#172554; border-color:#294389; }
     :root[data-theme="dark"] .assessment-status.stable { color:#93c5fd; background:#172b46; border-color:#2a4f7a; }
@@ -162,7 +165,6 @@
       .shell { padding:26px 24px 42px; }
       .cards { grid-template-columns:1fr 1fr; }
       .primary { grid-column:1 / -1; }
-      .assessment-head { flex-direction:column; }
     }
     @media (max-width:640px) {
       .shell { padding:20px 16px 34px; }
@@ -173,8 +175,9 @@
       .cards { grid-template-columns:1fr; }
       .primary { grid-column:auto; }
       .chart-head { align-items:flex-start; gap:14px; flex-direction:column; }
+      .assessment-head { flex-direction:column; }
       .chart-card, .assessment-card, .ask-card { padding:22px 18px; }
-      .abdul-sector { padding:10px; border-radius:22px; }
+      .ai-sector { padding:10px; border-radius:22px; }
       .section-divider { margin:25px 4px 18px; }
       .preview-list li { align-items:flex-start; flex-direction:column; gap:3px; }
       .modal-actions { flex-direction:column-reverse; }
@@ -236,56 +239,59 @@
 
     <div class="section-divider" aria-hidden="true"><span>✦</span></div>
 
-    <div class="abdul-sector">
+    <div class="ai-sector">
     <section class="card assessment-card" id="ai-assessment" aria-labelledby="assessment-title">
       <div class="assessment-head">
         <div class="assessment-copy">
-          <div class="eyebrow" data-i18n="aiAnalysis">Abdul</div>
+          <div class="eyebrow" data-i18n="aiAnalysis">AI Overview</div>
           <div class="assessment-title-row">
-            <h2 id="assessment-title" data-i18n="aiConclusion">Abdul’s temperature insight</h2>
+            <h2 id="assessment-title" data-i18n="aiConclusion">Review your 7-day trend</h2>
             <span class="model-chip"><span data-i18n="model">Model</span> <code id="ai-model">google/gemini-2.5-flash-lite</code></span>
           </div>
-          <div id="assessment-state" class="assessment-status neutral" role="status" aria-live="polite" tabindex="-1">READY WHEN YOU ARE</div>
-          <div id="assessment-result" class="assessment-result">
-            <h3>Abdul is ready</h3>
-            <p>Review your latest readings whenever you are ready.</p>
-          </div>
+          <p class="assessment-intro" data-i18n="aiIntro">Get a short status summary and a practical next step.</p>
+          <div id="assessment-state" class="assessment-status neutral" role="status" aria-live="polite" tabindex="-1" hidden></div>
+          <div id="assessment-result" class="assessment-result" hidden></div>
           <div class="assessment-meta" id="assessment-meta" hidden></div>
           <p class="assessment-error" id="assessment-error" role="alert" hidden></p>
         </div>
-        <button class="request-button" id="request-assessment" type="button" data-i18n="analyzeTrend">Analyze with Abdul</button>
+        <button class="request-button" id="request-assessment" type="button" data-i18n="analyzeTrend">Analyze readings</button>
       </div>
       <p class="disclaimer" data-i18n="disclaimer">Skin-sensor prototype — not a diagnosis. If you feel unwell, check with a clinical thermometer and seek care when needed.</p>
     </section>
 
     <section class="card ask-card" id="ask-ai" aria-labelledby="ask-title">
-      <div class="eyebrow" data-i18n="askEyebrow">Your assistant</div>
-      <h2 id="ask-title" data-i18n="askTitle">Ask Abdul</h2>
-      <p class="ask-intro" data-i18n="askIntro">Ask about your readings or anything else.</p>
+      <div class="eyebrow" data-i18n="askEyebrow">AI Assistant</div>
+      <div class="assessment-title-row">
+        <h2 id="ask-title" data-i18n="askTitle">Ask AI</h2>
+        <span class="model-chip"><span data-i18n="model">Model</span> <code id="ask-ai-model">google/gemini-2.5-flash-lite</code></span>
+      </div>
+      <p class="ask-intro" data-i18n="askIntro">Ask a question about your readings.</p>
       <form class="ask-form" id="ask-form">
-        <label for="ask-question" class="visually-hidden" data-i18n="askLabel">Question for Abdul</label>
-        <input class="ask-input" id="ask-question" name="question" type="search" maxlength="500" autocomplete="off" data-i18n-placeholder="askPlaceholder" placeholder="What would you like to ask Abdul?" />
+        <label for="ask-question" class="visually-hidden" data-i18n="askLabel">Question for AI</label>
+        <input class="ask-input" id="ask-question" name="question" type="search" maxlength="500" autocomplete="off" data-i18n-placeholder="askPlaceholder" placeholder="Ask me! Ask me!" />
         <button class="request-button" id="ask-button" type="submit" data-i18n="askButton">Ask</button>
       </form>
       <p class="ask-loading" id="ask-loading" role="status" aria-live="polite" hidden></p>
       <p class="ask-error" id="ask-error" role="alert" hidden></p>
       <div class="ask-answer" id="ask-answer" role="status" aria-live="polite" hidden></div>
-      <p class="ask-note" data-i18n="askNote">Your question, 7-day summary, and locked status go to OpenRouter and may incur cost. Abdul has no live web access.</p>
+      <p class="ask-note" data-i18n="askNote">Your question and recent summary go to OpenRouter and may incur cost. AI has no live web access.</p>
     </section>
     </div>
 
-    <footer id="footer-note" data-i18n="connecting">Connecting to database…</footer>
+    <footer id="footer-note" class="service-status offline" role="status" aria-live="polite">
+      <span class="service-status-dot" aria-hidden="true"></span>
+      <span data-i18n="serviceStatus">Service status</span>
+    </footer>
   </main>
 
   <div class="modal-backdrop" id="assessment-modal" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="assessment-dialog-title" aria-describedby="assessment-dialog-description">
-      <h2 id="assessment-dialog-title" data-i18n="dialogTitle">Let Abdul review this trend?</h2>
-      <p id="assessment-dialog-description" data-i18n="dialogDescription">Abdul will receive these seven daily averages and reading counts. Missing days are included; individual readings and identifying details are not.</p>
+      <h2 id="assessment-dialog-title" data-i18n="dialogTitle">Analyze your 7-day trend?</h2>
+      <p id="assessment-dialog-description" data-i18n="dialogDescription">AI uses daily averages and reading counts only. It does not receive individual readings or identifying details.</p>
       <div id="analysis-preview"></div>
-      <p class="cost-note" data-i18n="costNote">This uses OpenRouter and may incur a small API cost.</p>
       <div class="modal-actions">
         <button class="cancel-button" id="cancel-assessment" type="button" data-i18n="cancel">Cancel</button>
-        <button class="confirm-button" id="confirm-assessment" type="button" data-i18n="confirmAnalysis">Let Abdul analyze</button>
+        <button class="confirm-button" id="confirm-assessment" type="button" data-i18n="confirmAnalysis">Analyze now</button>
       </div>
     </div>
   </div>
@@ -302,16 +308,16 @@
         weeklyTitle: 'Your last 7 days',
         averageCelsius: 'Average °C',
         chartLabel: 'Bar chart of average body temperature in Celsius for the past week',
-        aiAnalysis: 'Abdul',
-        aiConclusion: 'Abdul’s temperature insight',
+        aiAnalysis: 'AI Overview',
+        aiConclusion: 'Review your 7-day trend',
+        aiIntro: 'Get a short status summary and a practical next step.',
         model: 'Model',
-        analyzeTrend: 'Analyze with Abdul',
-        disclaimer: 'Skin-sensor prototype — not a diagnosis. If you feel unwell, check with a clinical thermometer and seek care when needed.',
-        dialogTitle: 'Let Abdul review this trend?',
-        dialogDescription: 'Abdul will receive these seven daily averages and reading counts. Missing days are included; individual readings and identifying details are not.',
-        costNote: 'This uses OpenRouter and may incur a small API cost.',
+        analyzeTrend: 'Analyze readings',
+        disclaimer: 'Skin-sensor is not a diagnosis. If you feel unwell, check with a clinical thermometer and seek care when needed.',
+        dialogTitle: 'Analyze your 7-day trend?',
+        dialogDescription: 'AI uses daily averages and reading counts only. It does not receive individual readings or identifying details.',
         cancel: 'Cancel',
-        confirmAnalysis: 'Let Abdul analyze',
+        confirmAnalysis: 'Analyze now',
         switchLanguage: 'Switch to Thai',
         languageButton: 'ไทย',
         darkMode: 'Dark mode',
@@ -324,14 +330,9 @@
         noReadings: 'No readings yet',
         recorded: 'Recorded {date}',
         notAvailable: 'Not available',
-        noSavedStatus: 'READY WHEN YOU ARE',
-        noSavedHeading: 'Abdul is ready',
-        noSavedBody: 'Review your latest readings whenever you are ready.',
         outdatedStatus: 'OUTDATED — new data is available',
-        previousResult: ' (previous result)',
-        trendHeading: 'Status: {trend}{suffix}',
-        currentState: 'Current state: {value}',
-        action: 'Action: {value}',
+        currentStateLabel: 'Current state',
+        actionLabel: 'Action',
         fallbackAction: 'Continue collecting consistent readings.',
         assessed: 'Assessed {date}',
         dataThrough: 'Data through {date}',
@@ -340,23 +341,22 @@
         readingCount: '{temperature} °C · {count} reading',
         readingsCount: '{temperature} °C · {count} readings',
         noDailyAverages: 'No daily averages are available yet.',
-        analyzing: 'Abdul is analyzing…',
-        aiUnavailable: 'Abdul is unavailable — check server side',
-        askEyebrow: 'Your assistant',
-        askTitle: 'Ask Abdul',
-        askIntro: 'Ask about your readings or anything else.',
-        askLabel: 'Question for Abdul',
-        askPlaceholder: 'What would you like to ask Abdul?',
+        analyzing: 'Analyzing…',
+        aiUnavailable: 'AI analysis is unavailable — check the server',
+        askEyebrow: 'AI Assistant',
+        askTitle: 'Ask Abdul!',
+        askIntro: 'Ask me a question (please)',
+        askLabel: 'Question for AI',
+        askPlaceholder: 'Ask me! Ask me!',
         askButton: 'Ask',
-        askLoading: 'Abdul is thinking…',
-        askError: 'Abdul is unavailable — check server side',
-        askNote: 'Your question, 7-day summary, and locked status go to OpenRouter and may incur cost. Abdul has no live web access.',
+        askLoading: 'AI is thinking…',
+        askError: 'AI is unavailable — check the server',
+        askNote: 'Keep in mind. Abdul(AI) Can make a mistake',
         dataChanged: 'The source data changed. Review the refreshed values and try again.',
         notConfigured: 'Not configured',
-        noDataFooter: 'Waiting for your first temperature reading.',
-        liveDataFooter: 'Your dashboard is up to date.',
-        serverUnavailable: 'Could not reach the server. Make sure app.py is running (python app.py).',
-        connecting: 'Connecting to database…',
+        serviceStatus: 'Server status',
+        serviceOnline: 'Online',
+        serviceOffline: 'Offline',
         improving: 'Improving',
         stable: 'Stable',
         worsening: 'Worsening',
@@ -365,8 +365,8 @@
         notEnoughData: 'Not enough data'
       },
       th: {
-        pageTitle: 'เครื่องติดตามอุณหภูมิร่างกาย',
-        appName: 'เครื่องติดตามอุณหภูมิร่างกาย',
+        pageTitle: 'แผ่นเซนเซอร์ตรวจอุณหภูมิร่างกาย',
+        appName: 'แผ่นเซนเซอร์ตรวจอุณหภูมิร่างกาย',
         todayAverage: 'อุณหภูมิเฉลี่ยวันนี้',
         weeklyAverage: 'ค่าเฉลี่ย 7 วัน',
         lastSevenDays: 'รวมวันนี้',
@@ -375,16 +375,16 @@
         weeklyTitle: 'ภาพรวม 7 วันที่ผ่านมา',
         averageCelsius: 'ค่าเฉลี่ย °C',
         chartLabel: 'กราฟแท่งแสดงอุณหภูมิร่างกายเฉลี่ยหน่วยเซลเซียสในช่วงสัปดาห์ที่ผ่านมา',
-        aiAnalysis: 'Abdul',
-        aiConclusion: 'ข้อมูลเชิงลึกด้านอุณหภูมิจาก Abdul',
-        model: 'โมเดล',
-        analyzeTrend: 'ให้ Abdul วิเคราะห์',
-        disclaimer: 'ข้อมูลจากเซ็นเซอร์ผิวหนังนี้เป็นเพียงต้นแบบ ไม่ใช่การวินิจฉัย หากรู้สึกไม่สบาย ให้ตรวจซ้ำด้วยเทอร์โมมิเตอร์ทางการแพทย์และรับการดูแลเมื่อจำเป็น',
-        dialogTitle: 'ให้ Abdul ดูแนวโน้มนี้ไหม?',
-        dialogDescription: 'Abdul จะได้รับค่าเฉลี่ยรายวันและจำนวนครั้งที่วัดทั้ง 7 วัน รวมวันที่ไม่มีข้อมูล โดยจะไม่ส่งค่ารายครั้งหรือข้อมูลระบุตัวตน',
-        costNote: 'การดำเนินการนี้ใช้ OpenRouter และอาจมีค่าใช้จ่าย API เล็กน้อย',
+        aiAnalysis: 'ภาพรวมจาก AI',
+        aiConclusion: 'วิเคราะห์ข้อมูลในช่วง 7 วันที่ผ่านมา',
+        aiIntro: 'สรุปสถานะสั้น ๆ',
+        model: 'Model',
+        analyzeTrend: 'วิเคราะห์ข้อมูล',
+        disclaimer: 'ข้อมูลจากเซ็นเซอร์ผิวหนังนี้ ไม่ใช่การวินิจฉัย หากรู้สึกไม่สบาย ให้ตรวจซ้ำด้วยเทอร์โมมิเตอร์ทางการแพทย์และพบแพทย์',
+        dialogTitle: 'ยืนยันข้อมูลก่อนวิเคราะห์!',
+        dialogDescription: 'AI จะใช้ค่าเฉลี่ยดังนี้นะจ๊ะ',
         cancel: 'ยกเลิก',
-        confirmAnalysis: 'ให้ Abdul วิเคราะห์',
+        confirmAnalysis: 'วิเคราะห์ตอนนี้',
         switchLanguage: 'เปลี่ยนเป็นภาษาอังกฤษ',
         languageButton: 'English',
         darkMode: 'โหมดมืด',
@@ -397,14 +397,9 @@
         noReadings: 'ยังไม่มีค่าที่วัด',
         recorded: 'บันทึกเมื่อ {date}',
         notAvailable: 'ไม่มีข้อมูล',
-        noSavedStatus: 'พร้อมเมื่อคุณพร้อม',
-        noSavedHeading: 'Abdul พร้อมแล้ว',
-        noSavedBody: 'ดูค่าล่าสุดของคุณได้ทุกเมื่อที่พร้อม',
         outdatedStatus: 'ผลเดิม — มีข้อมูลใหม่แล้ว',
-        previousResult: ' (ผลก่อนหน้า)',
-        trendHeading: 'สถานะ: {trend}{suffix}',
-        currentState: 'สถานะปัจจุบัน: {value}',
-        action: 'คำแนะนำ: {value}',
+        currentStateLabel: 'สถานะปัจจุบัน',
+        actionLabel: 'คำแนะนำ',
         fallbackAction: 'เก็บข้อมูลอย่างสม่ำเสมอต่อไป',
         assessed: 'วิเคราะห์เมื่อ {date}',
         dataThrough: 'ข้อมูลถึง {date}',
@@ -412,24 +407,23 @@
         noDataReadings: 'ไม่มีข้อมูล · 0 ครั้ง',
         readingCount: '{temperature} °C · {count} ครั้ง',
         readingsCount: '{temperature} °C · {count} ครั้ง',
-        noDailyAverages: 'ยังไม่มีค่าเฉลี่ยรายวัน',
-        analyzing: 'Abdul กำลังวิเคราะห์…',
-        aiUnavailable: 'ไม่สามารถใช้ Abdul ได้ — โปรดตรวจสอบเซิร์ฟเวอร์',
-        askEyebrow: 'ผู้ช่วยของคุณ',
-        askTitle: 'ถาม Abdul',
-        askIntro: 'ถามเกี่ยวกับค่าของคุณหรือเรื่องอื่น ๆ ได้เลย',
-        askLabel: 'คำถามสำหรับ Abdul',
-        askPlaceholder: 'อยากถามอะไร Abdul?',
+        noDailyAverages: 'ยังไม่มีข้อมูล',
+        analyzing: 'กำลังวิเคราะห์…',
+        aiUnavailable: 'ไม่สามารถเรัยกใช้ AI ได้ — โปรดตรวจสอบเซิร์ฟเวอร์',
+        askEyebrow: 'ถาม AI',
+        askTitle: 'อับดุล ตอบได้!',
+        askIntro: 'ถามไรตอบได้ they said',
+        askLabel: 'คำถามสำหรับ AI',
+        askPlaceholder: 'ถามฉันสิ ถามฉันสิ',
         askButton: 'ถาม',
-        askLoading: 'Abdul กำลังคิด…',
-        askError: 'ไม่สามารถใช้ Abdul ได้ — โปรดตรวจสอบเซิร์ฟเวอร์',
-        askNote: 'คำถาม ข้อมูลสรุป 7 วัน และสถานะที่ล็อกไว้จะถูกส่งไปยัง OpenRouter ซึ่งอาจมีค่าใช้จ่าย และ Abdul ไม่มีการเข้าถึงเว็บแบบสด',
+        askLoading: 'AI กำลังคิด…',
+        askError: 'ไม่สามารถใช้ AI ได้ — ตรวจสอบเซิร์ฟเวอร์',
+        askNote: 'จำไว้นะน้อง; อับดุล(AI)อาจตอบผิดพลาดได้',
         dataChanged: 'ข้อมูลต้นทางมีการเปลี่ยนแปลง โปรดตรวจสอบค่าที่อัปเดตแล้วลองอีกครั้ง',
         notConfigured: 'ยังไม่ได้ตั้งค่า',
-        noDataFooter: 'กำลังรอค่าอุณหภูมิครั้งแรกของคุณ',
-        liveDataFooter: 'แดชบอร์ดของคุณเป็นข้อมูลล่าสุดแล้ว',
-        serverUnavailable: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ โปรดตรวจสอบว่า app.py กำลังทำงาน (python app.py)',
-        connecting: 'กำลังเชื่อมต่อฐานข้อมูล…',
+        serviceStatus: 'Server Status',
+        serviceOnline: 'Server Status',
+        serviceOffline: 'Server Status',
         improving: 'ดีขึ้น',
         stable: 'คงที่',
         worsening: 'แย่ลง',
@@ -462,6 +456,7 @@
     let latestAssessment = null;
     let latestDashboardData = null;
     let isAsking = false;
+    let isServiceOnline = false;
 
     function t(key, values = {}) {
       const template = translations[currentLanguage][key] ?? translations.en[key] ?? key;
@@ -510,6 +505,7 @@
       document.getElementById('weekly-chart').setAttribute('aria-label', t('chartLabel'));
       updateThemeControl();
       updateCurrentDate();
+      setServiceStatus(isServiceOnline);
       if (latestDashboardData) renderDashboard(latestDashboardData);
       else renderAssessment(latestAssessment);
       if (!modal.hidden && latestAnalysisSummary) renderAnalysisPreview(latestAnalysisSummary);
@@ -528,6 +524,14 @@
         // The preference still works for this page load if storage is unavailable.
       }
       applyLanguage();
+    }
+
+    function setServiceStatus(isOnline) {
+      isServiceOnline = isOnline;
+      const status = document.getElementById('footer-note');
+      status.classList.toggle('online', isOnline);
+      status.classList.toggle('offline', !isOnline);
+      status.setAttribute('aria-label', `${t('serviceStatus')}: ${t(isOnline ? 'serviceOnline' : 'serviceOffline')}`);
     }
 
     function renderChart(weekly) {
@@ -603,18 +607,17 @@
       state.className = 'assessment-status neutral';
 
       if (!assessment) {
-        state.textContent = t('noSavedStatus');
+        state.textContent = '';
+        state.hidden = true;
+        result.hidden = true;
         result.replaceChildren();
-        const heading = document.createElement('h3');
-        heading.textContent = t('noSavedHeading');
-        const body = document.createElement('p');
-        body.textContent = t('noSavedBody');
-        result.append(heading, body);
         meta.hidden = true;
         meta.replaceChildren();
         return;
       }
 
+      state.hidden = false;
+      result.hidden = false;
       const trend = assessment.trend || 'NOT ENOUGH DATA';
       const isOutdated = assessment.outdated === true;
       if (isOutdated) {
@@ -630,20 +633,15 @@
       }
 
       result.replaceChildren();
-      const heading = document.createElement('h3');
-      heading.textContent = t('trendHeading', {
-        trend: trendLabel(trend),
-        suffix: isOutdated ? t('previousResult') : ''
-      });
       const currentState = document.createElement('p');
-      currentState.textContent = t('currentState', {
-        value: assessment.current_state || t('notAvailable')
-      });
+      const currentStateLabel = document.createElement('strong');
+      currentStateLabel.textContent = `${t('currentStateLabel')}: `;
+      currentState.append(currentStateLabel, assessment.current_state || t('notAvailable'));
       const action = document.createElement('p');
-      action.textContent = t('action', {
-        value: assessment.action || t('fallbackAction')
-      });
-      result.append(heading, currentState, action);
+      const actionLabel = document.createElement('strong');
+      actionLabel.textContent = `${t('actionLabel')}: `;
+      action.append(actionLabel, assessment.action || t('fallbackAction'));
+      result.append(currentState, action);
 
       if (assessment.created_at || assessment.data_through) {
         meta.hidden = false;
@@ -719,6 +717,7 @@
       const state = document.getElementById('assessment-state');
       state.textContent = t('analyzing');
       state.className = 'assessment-status loading';
+      state.hidden = false;
       state.focus();
       try {
         const response = await fetch('/api/assessment', {
@@ -751,6 +750,7 @@
 
     function renderDashboard(d) {
       document.getElementById('ai-model').textContent = d.ai_model || t('notConfigured');
+      document.getElementById('ask-ai-model').textContent = d.ai_model || t('notConfigured');
       document.getElementById('today-avg').textContent = d.today_avg ?? '--';
       document.getElementById('weekly-avg').textContent = d.weekly_avg ?? '--';
       document.getElementById('latest-celsius').textContent = d.latest.celsius ?? '--';
@@ -763,8 +763,6 @@
 
       renderChart(d.weekly);
       if (!isSubmittingAssessment) renderAssessment(d.assessment);
-      document.getElementById('footer-note').textContent =
-        d.latest.celsius === null ? t('noDataFooter') : t('liveDataFooter');
     }
 
     async function loadData() {
@@ -776,8 +774,9 @@
         latestAssessment = d.assessment;
         latestDashboardData = d;
         renderDashboard(d);
+        setServiceStatus(true);
       } catch (err) {
-        document.getElementById('footer-note').textContent = t('serverUnavailable');
+        setServiceStatus(false);
       }
     }
 
