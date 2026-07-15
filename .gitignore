@@ -1,0 +1,17 @@
+.env
+body_temperature.db
+body_temperature.db-shm
+body_temperature.db-wal
+__pycache__/
+*.pyc
+
+# Local run history and agent/editor state
+logs/
+.agents/
+.codex/
+.superpowers/
+.claude/settings.local.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

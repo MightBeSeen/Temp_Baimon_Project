@@ -9,6 +9,8 @@ Run it:   python app.py
 Then open http://localhost:5000 in your browser.
 """
 
+import hashlib
+import json
 import os
 import sqlite3
 from contextlib import closing
@@ -20,13 +22,41 @@ from flask_cors import CORS
 
 from ai_assessment import (
     AssessmentUnavailable,
+    NOT_ENOUGH_DATA,
+    classify_temperature_status,
+    current_state_for,
+    request_general_answer,
     request_temperature_assessment,
-    validate_assessment,
 )
+
+ASSESSMENT_FORMAT_VERSION = 3
 
 BASE_DIR = Path(__file__).parent
 DB_PATH = BASE_DIR / "body_temperature.db"
 LEGACY_DB_PATH = BASE_DIR / "heartbeat.db"
+ENV_PATH = BASE_DIR / ".env"
+
+
+def load_local_env():
+    """Load the two local OpenRouter settings without overriding shell values."""
+    if not ENV_PATH.exists():
+        return
+    for raw_line in ENV_PATH.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if key not in {"OPENROUTER_API_KEY", "OPENROUTER_MODEL"}:
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+            value = value[1:-1]
+        if value:
+            os.environ.setdefault(key, value)
+
+
+load_local_env()
 
 app = Flask(__name__)
 CORS(app)  # lets the ESP32 (a different device) post to this server
@@ -78,10 +108,27 @@ def init_db():
                 action             TEXT NOT NULL,
                 created_at         TEXT NOT NULL,
                 newest_reading_id  INTEGER NOT NULL,
-                data_through       TEXT NOT NULL
+                data_through       TEXT NOT NULL,
+                format_version     INTEGER NOT NULL DEFAULT 3,
+                data_signature     TEXT NOT NULL DEFAULT ''
             )
             """
         )
+        assessment_columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(ai_assessment)")
+        }
+        if "format_version" not in assessment_columns:
+            # Older versions stored model-selected conclusions. Preserve them in
+            # SQLite, but do not display them as deterministic status conclusions.
+            conn.execute(
+                "ALTER TABLE ai_assessment "
+                "ADD COLUMN format_version INTEGER NOT NULL DEFAULT 1"
+            )
+        if "data_signature" not in assessment_columns:
+            conn.execute(
+                "ALTER TABLE ai_assessment "
+                "ADD COLUMN data_signature TEXT NOT NULL DEFAULT ''"
+            )
 
     # A previous attempted start may have created an empty new database before
     # this migration existed. Populate that empty database from the legacy data.
@@ -138,12 +185,15 @@ def add_reading():
 # API: the dashboard reads its numbers from here
 # ---------------------------------------------------------------------------
 def build_assessment_summary(conn, today):
-    """Return today's average and available daily averages from the last week."""
+    """Return seven dated daily slots, including missing days and sample counts."""
     today_iso = today.isoformat()
     first_day = (today - timedelta(days=6)).isoformat()
     rows = conn.execute(
         """
-        SELECT date(recorded_at) AS reading_date, AVG(celsius) AS average
+        SELECT
+            date(recorded_at) AS reading_date,
+            AVG(celsius) AS average,
+            COUNT(*) AS reading_count
         FROM readings
         WHERE date(recorded_at) BETWEEN ? AND ?
         GROUP BY date(recorded_at)
@@ -151,83 +201,113 @@ def build_assessment_summary(conn, today):
         """,
         (first_day, today_iso),
     ).fetchall()
-    if not rows or rows[-1]["reading_date"] != today_iso:
-        return None
-
+    by_date = {row["reading_date"]: row for row in rows}
     daily_averages = []
-    for row in rows:
-        reading_date = date.fromisoformat(row["reading_date"])
+    for offset in range(6, -1, -1):
+        reading_date = today - timedelta(days=offset)
+        reading_date_iso = reading_date.isoformat()
+        row = by_date.get(reading_date_iso)
         label = "Today" if reading_date == today else reading_date.strftime("%A")
         daily_averages.append(
             {
-                "date": row["reading_date"],
+                "date": reading_date_iso,
                 "day": label,
-                "celsius": round(row["average"], 1),
+                "celsius": round(row["average"], 1) if row else None,
+                "reading_count": row["reading_count"] if row else 0,
             }
         )
+    newest = conn.execute("SELECT id FROM readings ORDER BY id DESC LIMIT 1").fetchone()
     return {
         "today_avg": daily_averages[-1]["celsius"],
         "daily_averages": daily_averages,
+        "newest_reading_id": newest["id"] if newest else None,
     }
 
 
+def assessment_data_signature(summary):
+    """Fingerprint exactly the aggregate values that can influence the conclusion."""
+    payload = {
+        "today_avg": summary["today_avg"],
+        "daily_averages": [
+            {
+                "date": item["date"],
+                "day": item["day"],
+                "celsius": item["celsius"],
+                "reading_count": item["reading_count"],
+            }
+            for item in summary["daily_averages"]
+        ],
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def save_assessment(
-    conn, assessment, created_at, newest_reading_id, data_through
+    conn, assessment, created_at, newest_reading_id, data_through, data_signature
 ):
     """Replace the single saved assessment without modifying any readings."""
     conn.execute(
         """
         INSERT INTO ai_assessment (
             singleton_id, status, why, action, created_at,
-            newest_reading_id, data_through
-        ) VALUES (1, ?, ?, ?, ?, ?, ?)
+            newest_reading_id, data_through, format_version, data_signature
+        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(singleton_id) DO UPDATE SET
             status = excluded.status,
             why = excluded.why,
             action = excluded.action,
             created_at = excluded.created_at,
             newest_reading_id = excluded.newest_reading_id,
-            data_through = excluded.data_through
+            data_through = excluded.data_through,
+            format_version = excluded.format_version,
+            data_signature = excluded.data_signature
         WHERE excluded.newest_reading_id >= ai_assessment.newest_reading_id
         """,
         (
-            assessment["status"],
-            assessment["why"],
+            assessment["trend"],
+            assessment["current_state"],
             assessment["action"],
             created_at,
             newest_reading_id,
             data_through,
+            ASSESSMENT_FORMAT_VERSION,
+            data_signature,
         ),
     )
 
 
-def load_saved_assessment(conn):
-    """Return the public saved assessment with freshness derived from reading IDs."""
+def load_saved_assessment(conn, summary=None):
+    """Return the saved assessment with freshness derived from its aggregate input."""
     saved = conn.execute(
         """
-        SELECT status, why, action, created_at, newest_reading_id, data_through
+        SELECT
+            status, why, action, created_at, newest_reading_id,
+            data_through, data_signature
         FROM ai_assessment
-        WHERE singleton_id = 1
-        """
+        WHERE singleton_id = 1 AND format_version = ?
+        """,
+        (ASSESSMENT_FORMAT_VERSION,),
     ).fetchone()
     if saved is None:
         return None
 
-    newest = conn.execute("SELECT id FROM readings ORDER BY id DESC LIMIT 1").fetchone()
-    current_newest_id = newest["id"] if newest else None
+    if summary is None:
+        summary = build_assessment_summary(conn, date.today())
+    current_signature = assessment_data_signature(summary)
     return {
-        "status": saved["status"],
-        "why": saved["why"],
+        "trend": saved["status"],
+        "current_state": saved["why"],
         "action": saved["action"],
         "created_at": saved["created_at"],
         "data_through": saved["data_through"],
-        "outdated": saved["newest_reading_id"] != current_newest_id,
+        "outdated": saved["data_signature"] != current_signature,
     }
 
 
 @app.route("/api/assessment", methods=["POST"])
 def create_assessment():
     """Build an assessment exclusively from readings stored by the server."""
+    request_payload = request.get_json(silent=True) or {}
     with closing(get_db()) as conn:
         conn.execute("BEGIN")
         try:
@@ -235,16 +315,58 @@ def create_assessment():
             newest = conn.execute(
                 "SELECT id, recorded_at FROM readings ORDER BY id DESC LIMIT 1"
             ).fetchone()
+            saved = load_saved_assessment(conn, summary)
         finally:
             conn.rollback()
-    if summary is None:
+    if (
+        "newest_reading_id" in request_payload
+        and request_payload["newest_reading_id"]
+        != summary["newest_reading_id"]
+    ):
+        return (
+            jsonify(
+                {
+                    "code": "DATA_CHANGED",
+                    "error": "Temperature data changed — review the updated preview and confirm again.",
+                }
+            ),
+            409,
+        )
+    summary_signature = assessment_data_signature(summary)
+    if (
+        "data_signature" in request_payload
+        and request_payload["data_signature"] != summary_signature
+    ):
+        return (
+            jsonify(
+                {
+                    "code": "DATA_CHANGED",
+                    "error": "Temperature data changed — review the updated preview and confirm again.",
+                }
+            ),
+            409,
+        )
+    locked_status = classify_temperature_status(summary)
+    if locked_status == NOT_ENOUGH_DATA:
         return jsonify(
             {
-                "status": "INSUFFICIENT DATA",
-                "why": "No body temperature readings are available for today.",
-                "action": "Collect a reading before requesting an AI assessment.",
+                "trend": NOT_ENOUGH_DATA,
+                "current_state": (
+                    current_state_for(summary["today_avg"])
+                    if summary["today_avg"] is not None
+                    else "Today's average is not available."
+                ),
+                "action": (
+                    "Collect a reading today before analyzing the status."
+                    if summary["today_avg"] is None
+                    else "Collect a reading on an earlier day before analyzing the status."
+                ),
             }
         )
+
+    if saved is not None and not saved["outdated"]:
+        saved["reused"] = True
+        return jsonify(saved)
 
     try:
         api_key = os.environ.get("OPENROUTER_API_KEY")
@@ -253,19 +375,15 @@ def create_assessment():
             raise AssessmentUnavailable("OPENROUTER_API_KEY is required")
         if not model or not model.strip():
             raise AssessmentUnavailable("OPENROUTER_MODEL is required")
-        assessment = validate_assessment(
-            request_temperature_assessment(summary, api_key, model)
+        assessment = request_temperature_assessment(
+            summary, locked_status, api_key, model
         )
-    except AssessmentUnavailable:
-        app.logger.exception("Temperature assessment generation failed")
+        assessment["trend"] = locked_status
+        assessment["current_state"] = current_state_for(summary["today_avg"])
+    except AssessmentUnavailable as exc:
+        app.logger.error("AI action generation failed: %s", exc)
         return (
-            jsonify(
-                {
-                    "status": "AI UNAVAILABLE",
-                    "why": "The AI assessment could not be generated.",
-                    "action": "Check the server configuration or try again.",
-                }
-            ),
+            jsonify({"error": "AI unavailable — check server side"}),
             503,
         )
 
@@ -277,6 +395,7 @@ def create_assessment():
             created_at,
             newest["id"],
             newest["recorded_at"],
+            summary_signature,
         )
         persisted = load_saved_assessment(conn)
     return jsonify(persisted)
@@ -317,7 +436,11 @@ def get_data():
             label = "Today" if i == 0 else day.strftime("%a")
             weekly.append({"day": label, "celsius": round(avg, 1) if avg is not None else None})
 
-        assessment = load_saved_assessment(conn)
+        analysis_summary = build_assessment_summary(conn, today)
+        assessment = load_saved_assessment(conn, analysis_summary)
+        analysis_summary["data_signature"] = assessment_data_signature(
+            analysis_summary
+        )
 
     return jsonify(
         {
@@ -329,8 +452,43 @@ def get_data():
             },
             "weekly": weekly,
             "assessment": assessment,
+            "analysis_summary": analysis_summary,
+            "ai_model": os.environ.get("OPENROUTER_MODEL"),
         }
     )
+
+
+@app.route("/api/ask", methods=["POST"])
+def ask_ai():
+    """Answer one ephemeral question using server-owned dashboard context."""
+    if not request.is_json:
+        return jsonify({"error": "A JSON request body is required."}), 400
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "A valid JSON object is required."}), 400
+    question = payload.get("question")
+    if not isinstance(question, str) or not question.strip():
+        return jsonify({"error": "Question is required."}), 400
+    question = question.strip()
+    if len(question) > 500:
+        return jsonify({"error": "Question must be 500 characters or fewer."}), 400
+
+    with closing(get_db()) as conn:
+        summary = build_assessment_summary(conn, date.today())
+    locked_status = classify_temperature_status(summary)
+
+    try:
+        answer = request_general_answer(
+            question,
+            summary,
+            locked_status,
+            os.environ.get("OPENROUTER_API_KEY"),
+            os.environ.get("OPENROUTER_MODEL"),
+        )
+    except AssessmentUnavailable as exc:
+        app.logger.error("AI question answering failed: %s", exc)
+        return jsonify({"error": "AI unavailable — check server side"}), 503
+    return jsonify(answer)
 
 
 # ---------------------------------------------------------------------------
