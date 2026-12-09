@@ -11,6 +11,7 @@ Then open http://localhost:5000 in your browser.
 
 import hashlib
 import json
+import math
 import os
 import sqlite3
 from contextlib import closing
@@ -18,7 +19,6 @@ from datetime import datetime, date, timedelta
 from pathlib import Path
 
 from flask import Flask, request, jsonify, send_from_directory
-from flask_cors import CORS
 
 from ai_assessment import (
     AssessmentUnavailable,
@@ -59,7 +59,8 @@ def load_local_env():
 load_local_env()
 
 app = Flask(__name__)
-CORS(app)  # lets the ESP32 (a different device) post to this server
+# No CORS: the dashboard is served from this same server, and the USB bridge
+# is not a browser, so other websites must not be allowed to call this API.
 
 
 # ---------------------------------------------------------------------------
@@ -165,12 +166,21 @@ def add_reading():
     if celsius is None:
         return jsonify({"error": "missing 'celsius' field"}), 400
 
+    if isinstance(celsius, bool):
+        return jsonify({"error": "'celsius' must be a number"}), 400
     try:
         celsius = float(celsius)
     except (TypeError, ValueError):
         return jsonify({"error": "'celsius' must be a number"}), 400
+    # Rejects NaN/Infinity too, which would otherwise break the dashboard JSON.
+    if not math.isfinite(celsius) or not 0.0 < celsius <= 50.0:
+        return jsonify({"error": "'celsius' must be between 0 and 50"}), 400
 
     recorded_at = payload.get("recorded_at") or datetime.now().isoformat(timespec="seconds")
+    try:
+        datetime.fromisoformat(recorded_at)
+    except (TypeError, ValueError):
+        return jsonify({"error": "'recorded_at' must be an ISO timestamp"}), 400
 
     with closing(get_db()) as conn, conn:
         conn.execute(
@@ -504,4 +514,5 @@ if __name__ == "__main__":
     print("Body temperature server running at  http://localhost:5000")
     print("Database file:", DB_PATH)
     # host=0.0.0.0 so the ESP32 on your network can reach this PC
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    # debug=False: the Flask debugger would let anyone on the network run code.
+    app.run(host="0.0.0.0", port=5000, debug=False)
