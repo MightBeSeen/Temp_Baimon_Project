@@ -1,6 +1,6 @@
 @echo off
-rem Starts the Flask dashboard server and opens it in the browser.
+rem Starts the dashboard server. It asks for an OpenRouter key if none is saved,
+rem then opens http://localhost:5000 in the browser.
 cd /d "%~dp0"
-start "" http://localhost:5000
 python app.py
 pause

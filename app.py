@@ -9,11 +9,15 @@ Run it:   python app.py
 Then open http://localhost:5000 in your browser.
 """
 
+import getpass
 import hashlib
 import json
 import math
 import os
 import sqlite3
+import sys
+import threading
+import webbrowser
 from contextlib import closing
 from datetime import datetime, date, timedelta
 from pathlib import Path
@@ -57,6 +61,92 @@ def load_local_env():
 
 
 load_local_env()
+
+DEFAULT_MODEL = "google/gemini-2.5-flash-lite"
+
+
+def pick_option(title, options):
+    """Arrow-key menu: Up/Down move, Enter select, hotkeys, Esc cancel.
+
+    Returns the chosen option key, or None on cancel. Falls back to a numbered
+    text prompt when input is not an interactive Windows console.
+    """
+    keys = [key for key, _ in options]
+    try:
+        import msvcrt
+        interactive = sys.stdin.isatty()
+    except ImportError:
+        interactive = False
+
+    if not interactive:
+        print(title)
+        for key, label in options:
+            print(f"  {key}. {label}")
+        print("  C. Cancel")
+        while True:
+            choice = input(f"Choose [{keys[0]}]: ").strip().upper() or keys[0]
+            if choice == "C":
+                return None
+            if choice in keys:
+                return choice
+            print(f"Please choose one of: {', '.join(keys)}, C.")
+
+    os.system("")  # turns on ANSI colors in the Windows console
+    selected = 0
+    print(f"\n  {title}\n")
+    sys.stdout.write("\x1b[?25l")  # hide cursor while the menu is shown
+    try:
+        while True:
+            for i, (key, label) in enumerate(options):
+                if i == selected:
+                    print(f"\x1b[2K\x1b[30;46m> {key}  {label}\x1b[0m")
+                else:
+                    print(f"\x1b[2K  {key}  {label}")
+            print("\n  ↑↓ move · Enter select · Esc cancel")
+            ch = msvcrt.getwch()
+            if ch in ("\x00", "\xe0"):  # arrow keys arrive as two characters
+                arrow = msvcrt.getwch()
+                if arrow == "H":
+                    selected = (selected - 1) % len(options)
+                elif arrow == "P":
+                    selected = (selected + 1) % len(options)
+            elif ch == "\r":
+                return keys[selected]
+            elif ch == "\x1b" or ch.upper() == "C":
+                return None
+            elif ch in keys:
+                return ch
+            # Move the cursor back up so the menu redraws in place.
+            sys.stdout.write(f"\x1b[{len(options) + 2}F")
+    finally:
+        sys.stdout.write("\x1b[?25h")
+
+
+def ask_for_api_key():
+    """If no OpenRouter key is configured, offer to enter one or skip AI."""
+    if os.environ.get("OPENROUTER_API_KEY", "").strip():
+        return
+    choice = pick_option(
+        "No OpenRouter API key found. The AI features need one.",
+        [("1", "Enter my OpenRouter API key"), ("2", "Don't have one (skip AI)")],
+    )
+    if choice != "1":
+        print("Skipping AI. The dashboard still works; the AI buttons are unavailable.")
+        return
+    prompt = "Paste your API key (hidden), then press Enter: "
+    # Windows getpass reads the console directly, so piped input needs input().
+    read_key = getpass.getpass if sys.stdin.isatty() else input
+    key = read_key(prompt).strip()
+    if not key:
+        print("No key entered. Skipping AI.")
+        return
+    model = os.environ.get("OPENROUTER_MODEL") or DEFAULT_MODEL
+    ENV_PATH.write_text(
+        f"OPENROUTER_API_KEY={key}\nOPENROUTER_MODEL={model}\n", encoding="utf-8"
+    )
+    os.environ["OPENROUTER_API_KEY"] = key
+    os.environ["OPENROUTER_MODEL"] = model
+    print(f"Saved key ...{key[-4:]} (model {model}) to .env.")
 
 app = Flask(__name__)
 # No CORS: the dashboard is served from this same server, and the USB bridge
@@ -510,7 +600,10 @@ def dashboard():
 
 
 if __name__ == "__main__":
+    ask_for_api_key()
     init_db()
+    # Open the dashboard once the server has had a moment to start.
+    threading.Timer(1.5, webbrowser.open, ["http://localhost:5000"]).start()
     print("Body temperature server running at  http://localhost:5000")
     print("Database file:", DB_PATH)
     # host=0.0.0.0 so the ESP32 on your network can reach this PC
